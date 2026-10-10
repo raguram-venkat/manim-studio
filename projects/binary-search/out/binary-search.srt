@@ -1,0 +1,31 @@
+1
+00:00:00,000 --> 00:00:04,395
+Binary search finds a value in a sorted array without checking every number.
+
+2
+00:00:05,867 --> 00:00:08,667
+Here is our array, and we are looking for seventy two.
+
+3
+00:00:08,667 --> 00:00:11,611
+Low starts at the first index, and high at the last.
+
+4
+00:00:12,600 --> 00:00:16,717
+Check the middle. Twenty three is too small, so throw away the left half.
+
+5
+00:00:17,100 --> 00:00:19,703
+The new middle is fifty six. Still too small.
+
+6
+00:00:20,100 --> 00:00:24,089
+Now the middle is seventy two. Found it, in three checks instead of ten.
+
+7
+00:00:26,067 --> 00:00:28,734
+In code, every pass of the loop halves the range.
+
+8
+00:00:28,734 --> 00:00:31,123
+So binary search takes logarithmic time.

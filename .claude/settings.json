@@ -1,0 +1,28 @@
+{
+  "model": "sonnet",
+  "permissions": {
+    "allow": [
+      "Bash(studio:*)",
+      "Bash(python -m studio:*)",
+      "Bash(pytest:*)",
+      "Bash(ffprobe:*)",
+      "Bash(git status:*)",
+      "Bash(git diff:*)",
+      "Bash(git add:*)",
+      "Bash(git commit:*)"
+    ]
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|resume",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR\"/scripts/session-start.sh"
+          }
+        ]
+      }
+    ]
+  }
+}

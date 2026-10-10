@@ -1,0 +1,57 @@
+project: gradient-descent
+title: "Gradient Descent: Rolling Downhill"
+status: approved
+format:
+  quality_final: m
+  latex: true
+  background: "#0f1117"
+  voice:
+    engine: none        # captions + timing only; switch to kokoro for spoken narration
+
+scenes:
+  - id: s01_rule
+    class: S01Rule
+    goal: "Viewer sees the update rule and reads it as 'step against the slope'."
+    duration: 9
+    narration: "Gradient descent repeats one rule: step against the slope."
+    elements:
+      - {id: title, kind: text, content: "Gradient Descent"}
+      - {id: rule, kind: math, content: "w \\leftarrow w - \\eta \\, \\frac{dL}{dw}"}
+      - {id: gloss, kind: text, content: "step against the slope"}
+    beats:
+      - "0-2s: title writes in at the top"
+      - "2-4s: rule writes in at center"
+      - "4-7s: gloss fades in under the rule, hold"
+
+  - id: s02_descent
+    class: S02Descent
+    goal: "Viewer watches the point step down the loss curve and settle at the minimum."
+    duration: 12
+    narration: "With a small learning rate, each step moves downhill until it settles at the minimum."
+    elements:
+      - {id: axes, kind: axes, content: "w from -2 to 6, L from 0 to 14, with numbers"}
+      - {id: curve, kind: axes, content: "L(w) = (w - 2)^2 + 0.5"}
+      - {id: ball, kind: shape, content: "dot starting at w = -1.5"}
+      - {id: lr_label, kind: text, content: "learning rate = 0.3"}
+    beats:
+      - "0-2s: axes and curve draw in"
+      - "2-3s: ball and lr label appear"
+      - "3-10s: 6 steps, each a short hop along the curve, leaving faint dots behind"
+      - "10-12s: hold near the minimum"
+
+  - id: s03_too_big
+    class: S03TooBig
+    goal: "Viewer sees that a too-large learning rate overshoots and diverges."
+    duration: 9
+    transition_in: fade
+    narration: "Too large a step overshoots the minimum and the loss grows."
+    elements:
+      - {id: axes, kind: axes, content: "same axes as s02"}
+      - {id: curve, kind: axes, content: "same curve"}
+      - {id: ball, kind: shape, content: "dot starting at w = 1"}
+      - {id: lr_label, kind: text, content: "learning rate = 1.15"}
+      - {id: warning, kind: text, content: "too large: it diverges"}
+    beats:
+      - "0-1s: axes and curve already shown"
+      - "1-7s: 4 steps bouncing left-right, getting wider, connected by lines"
+      - "7-9s: warning text appears, hold"

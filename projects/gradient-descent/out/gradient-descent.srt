@@ -1,0 +1,11 @@
+1
+00:00:01,500 --> 00:00:05,260
+Gradient descent repeats one rule: step against the slope.
+
+2
+00:00:11,733 --> 00:00:17,803
+With a small learning rate, each step moves downhill until it settles at the minimum.
+
+3
+00:00:20,833 --> 00:00:25,363
+Too large a step overshoots the minimum and the loss grows.

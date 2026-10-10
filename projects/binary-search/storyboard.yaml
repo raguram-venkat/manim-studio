@@ -1,0 +1,83 @@
+project: binary-search
+title: "Binary Search in 30 Seconds"
+status: approved               # set by the human after review
+format:
+  quality_final: m
+  latex: false
+  background: "#0f1117"
+  fade_seconds: 0.5
+  voice:
+    engine: kokoro
+    voice: af_heart
+    speed: 1.0
+
+scenes:
+  - id: s01_intro
+    class: S01Intro
+    goal: "Viewer knows the task: find 72 in a sorted array."
+    duration: 6
+    transition_in: fade
+    narration:
+      - "Binary search finds a value in a sorted array without checking every number."
+    elements:
+      - {id: title, kind: text, content: "Binary Search"}
+      - {id: question, kind: text, content: "Find 72 in a sorted array of 11 numbers"}
+    beats:
+      - "0-2s: title writes in, centered"
+      - "2-4s: title moves up, question fades in below"
+      - "4-7s: hold until the line ends"
+
+  - id: s02_setup
+    class: S02Setup
+    goal: "Viewer sees the array, its indices, and the low/high search range."
+    duration: 7
+    narration:
+      - "Here is our array, and we are looking for seventy two."
+      - "Low starts at the first index, and high at the last."
+    elements:
+      - {id: arr, kind: array, content: [2, 5, 8, 12, 16, 23, 38, 45, 56, 72, 91]}
+      - {id: target, kind: text, content: "target = 72"}
+      - {id: low_ptr, kind: pointer, content: "low", notes: "above cell 0"}
+      - {id: high_ptr, kind: pointer, content: "high", notes: "above cell 10"}
+    beats:
+      - "0-3s: array builds in left to right, 'target = 72' appears top-left"
+      - "3-7s: low and high pointers drop in above cells 0 and 10"
+      - "7-8s: hold; end with no caption so s03 can continue seamlessly"
+
+  - id: s03_trace
+    class: S03Trace
+    goal: "Viewer watches the range halve three times until 72 is found."
+    duration: 14
+    transition_in: seamless
+    handoff: [arr, target, low_ptr, high_ptr]
+    narration:
+      - "Check the middle. Twenty three is too small, so throw away the left half."
+      - "The new middle is fifty six. Still too small."
+      - "Now the middle is seventy two. Found it, in three checks instead of ten."
+    elements:
+      - {id: arr, kind: array, content: [2, 5, 8, 12, 16, 23, 38, 45, 56, 72, 91]}
+      - {id: target, kind: text, content: "target = 72"}
+      - {id: low_ptr, kind: pointer, content: "low"}
+      - {id: high_ptr, kind: pointer, content: "high"}
+      - {id: mid_ptr, kind: pointer, content: "mid", notes: "below the indices so it never collides with low/high"}
+      - {id: compare, kind: text, content: "comparison line, e.g. '23 < 72  ->  go right'"}
+      - {id: found, kind: text, content: "Found at index 9"}
+    beats:
+      - "0-6s: mid at 5, compare '23 < 72 -> go right', grey out 0..5, low moves to 6"
+      - "6-10s: mid at 8, compare '56 < 72 -> go right', grey out 6..8, low moves to 9"
+      - "10-17s: mid at 9, compare '72 = 72 -> found', cell 9 turns green, 'Found at index 9'"
+
+  - id: s04_code
+    class: S04Code
+    goal: "Viewer connects the trace to the code and remembers O(log n)."
+    duration: 7
+    transition_in: fade
+    narration:
+      - "In code, every pass of the loop halves the range."
+      - "So binary search takes logarithmic time."
+    elements:
+      - {id: code, kind: code, content: "while low <= high loop"}
+      - {id: complexity, kind: text, content: "Each step halves the range: O(log n)"}
+    beats:
+      - "0-5s: code panel fades in, highlight mid, compare, low update lines in turn"
+      - "5-9s: complexity line appears under the code, hold"

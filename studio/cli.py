@@ -1,0 +1,730 @@
+"""studio: the one command an agent (or you) runs at every pipeline stage.
+
+  studio doctor                         check manim, ffmpeg, LaTeX, fonts, voice engines
+  studio new <slug>                     create projects/<slug>/ with script + storyboard templates
+  studio validate <slug>                check storyboard.yaml (and review.yaml) against the contract
+  studio fetch-voice                    download Kokoro TTS model files (~120 MB, once)
+  studio narrate <slug>                 synthesize narration audio; compare speech length to scene durations
+  studio check <slug> [--scene ID] [--stale]
+                                        lint + low-quality render + contract/continuity checks + contact sheet
+  studio preview <slug> --scene ID --anims 3-6
+                                        render only animations 3..6 of one scene (fast iteration)
+  studio timeline <slug> --scene ID     numbered animations with times (use in review notes)
+  studio render <slug> [--scene ID] [--all]
+                                        final-quality render of passing scenes that changed since last render
+  studio stitch <slug>                  join scenes with transitions + audio -> out/<slug>.mp4 and .srt
+  studio status <slug>                  per scene: written / checked / stale / rendered; open notes
+  studio notes <slug>                   open review notes (what the agent should change)
+  studio review <slug>                  build review/index.html: videos, contact sheets, timelines, note form
+
+Every command prints short, actionable lines and exits non-zero on failure,
+so any agent harness can loop on it.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import html
+import json
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+from .lint import lint_scene
+from .schema import SceneSpec, Storyboard, StoryboardError, load_review, load_storyboard
+
+REPO = Path(__file__).resolve().parent.parent
+PROJECTS = REPO / "projects"
+TEMPLATES = REPO / "templates"
+LIB_DIR = Path(__file__).resolve().parent / "lib"
+MAX_SHEET_FRAMES = 6
+HANDOFF_TOL = 0.08          # scene units a handoff element may move across the cut
+FRAME_DIFF_MAX = 0.012      # mean abs pixel difference (0..1) allowed across a seamless cut
+
+
+# ---------------------------------------------------------------- helpers
+
+def _project_dir(slug: str) -> Path:
+    p = PROJECTS / slug
+    if not p.exists():
+        sys.exit(f"ERROR: projects/{slug} not found. Create it with: studio new {slug}")
+    return p
+
+
+def _load(slug: str) -> Storyboard:
+    try:
+        return load_storyboard(_project_dir(slug) / "storyboard.yaml")
+    except StoryboardError as e:
+        print("STORYBOARD INVALID:")
+        for err in e.errors:
+            print(f"  - {err}")
+        sys.exit(1)
+
+
+def _require_approved(sb: Storyboard, allow_draft: bool):
+    if sb.status != "approved" and not allow_draft:
+        sys.exit(
+            "STOP: storyboard status is 'draft'. The human must review projects/"
+            f"{sb.project}/storyboard.yaml and set status: approved before scenes are built.\n"
+            "(Humans can bypass with --allow-draft.)"
+        )
+
+
+def _scenes(sb: Storyboard, scene_id: str | None) -> list[SceneSpec]:
+    if scene_id:
+        try:
+            return [sb.scene(scene_id)]
+        except KeyError as e:
+            sys.exit(f"ERROR: {e}")
+    return sb.scenes
+
+
+def _rel(p) -> str:
+    try:
+        return str(Path(p).resolve().relative_to(REPO))
+    except ValueError:
+        return str(p)
+
+
+def _code_hash(sb: Storyboard, scene: SceneSpec) -> str:
+    """Changes when the scene file, the project's scenes/common.py or studio/lib changes."""
+    h = hashlib.sha1()
+    for p in [sb.root / "scenes" / scene.file_name, sb.root / "scenes" / "common.py", *sorted(LIB_DIR.glob("*.py"))]:
+        if p.exists():
+            h.update(p.read_bytes())
+    return h.hexdigest()[:12]
+
+
+def _hashes(sb: Storyboard, scene: SceneSpec) -> dict:
+    h = {"spec": sb.spec_hash(scene), "code": _code_hash(sb, scene)}
+    if scene.transition_in == "seamless":  # editing the previous scene can break this scene's continuity
+        prev = _hashes(sb, sb.previous(scene.id))
+        h["prev"] = hashlib.sha1(json.dumps(prev, sort_keys=True).encode()).hexdigest()[:12]
+    return h
+
+
+def _read_json(p: Path) -> dict | None:
+    return json.loads(p.read_text()) if p.exists() else None
+
+
+def _check_state(sb: Storyboard, scene: SceneSpec) -> str:
+    """'missing' | 'unchecked' | 'failed' | 'stale' | 'passed'"""
+    if not (sb.root / "scenes" / scene.file_name).exists():
+        return "missing"
+    chk = _read_json(sb.root / "build" / scene.id / "check.json")
+    if not chk:
+        return "unchecked"
+    if chk.get("hashes") != _hashes(sb, scene):
+        return "stale"
+    return "passed" if chk.get("passed") else "failed"
+
+
+def _final_state(sb: Storyboard, scene: SceneSpec) -> str:
+    """'none' | 'stale' | 'fresh'"""
+    meta = _read_json(sb.root / "final" / f"{scene.id}.json")
+    if not meta or not (sb.root / "final" / f"{scene.id}.mp4").exists():
+        return "none"
+    return "fresh" if meta.get("hashes") == _hashes(sb, scene) else "stale"
+
+
+def _env(sb: Storyboard) -> dict:
+    return dict(
+        os.environ,
+        STUDIO_BG=sb.background,
+        STUDIO_VOICE_ENGINE=sb.voice.engine,
+        STUDIO_VOICE_NAME=sb.voice.voice,
+        STUDIO_VOICE_SPEED=str(sb.voice.speed),
+        STUDIO_AUDIO_DIR=str(sb.root / "audio"),
+        PYTHONPATH=f"{REPO}{os.pathsep}{os.environ.get('PYTHONPATH', '')}",
+    )
+
+
+def _render(sb: Storyboard, scene: SceneSpec, quality: str, out_dir: Path, anim_range: str | None = None) -> dict:
+    out_dir.mkdir(parents=True, exist_ok=True)
+    report_path = out_dir / "report.json"
+    if report_path.exists():
+        report_path.unlink()
+    env = _env(sb)
+    if anim_range:
+        env["STUDIO_ANIM_RANGE"] = anim_range
+    proc = subprocess.run(
+        [sys.executable, "-m", "studio.runner", str(sb.root / "scenes" / scene.file_name), scene.cls,
+         quality, str(out_dir / "media"), str(report_path)],
+        capture_output=True, text=True, env=env, cwd=str(REPO), timeout=1800,
+    )
+    if not report_path.exists():
+        return {"ok": False, "error": "runner crashed", "stderr_tail": proc.stderr.splitlines()[-15:]}
+    return json.loads(report_path.read_text())
+
+
+def _ffmpeg(*args) -> subprocess.CompletedProcess:
+    return subprocess.run(["ffmpeg", "-y", "-loglevel", "error", *args], capture_output=True, text=True)
+
+
+def _contact_sheet(movie: str, duration: float, dest: Path) -> str | None:
+    if not shutil.which("ffmpeg") or not movie or duration <= 0:
+        return None
+    fps = MAX_SHEET_FRAMES / max(duration, 0.1)
+    _ffmpeg("-i", movie, "-vf", f"fps={fps:.4f},scale=480:-1,tile=3x2:padding=6:margin=6", "-frames:v", "1", str(dest))
+    return str(dest) if dest.exists() else None
+
+
+def _edge_frame(movie: str, which: str, dest: Path) -> Path | None:
+    if which == "first":
+        _ffmpeg("-i", movie, "-frames:v", "1", str(dest))
+    else:
+        _ffmpeg("-sseof", "-0.5", "-i", movie, "-update", "1", str(dest))
+    return dest if dest.exists() else None
+
+
+def _frame_diff(a: Path, b: Path) -> float | None:
+    try:
+        import numpy as np
+        from PIL import Image
+
+        x = np.asarray(Image.open(a).convert("RGB"), dtype=np.float32) / 255
+        y = np.asarray(Image.open(b).convert("RGB"), dtype=np.float32) / 255
+        if x.shape != y.shape:
+            return None
+        return float(abs(x - y).mean())
+    except Exception:
+        return None
+
+
+def _probe(path: Path) -> dict:
+    out = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration:stream=codec_type,r_frame_rate",
+                          "-of", "json", str(path)], capture_output=True, text=True)
+    d = json.loads(out.stdout or "{}")
+    streams = d.get("streams", [])
+    fps = next((s["r_frame_rate"] for s in streams if s.get("codec_type") == "video"), "30/1")
+    return {"duration": float(d.get("format", {}).get("duration", 0)),
+            "audio": any(s.get("codec_type") == "audio" for s in streams), "fps": fps}
+
+
+# ---------------------------------------------------------------- contract checks
+
+def _contract(sb: Storyboard, scene: SceneSpec, report: dict) -> list[str]:
+    problems = []
+    seen = set(report.get("seen_element_ids", []))
+    missing = [e.id for e in scene.elements if e.id not in seen]
+    if missing:
+        problems.append(f"elements never tagged on screen: {', '.join(missing)} (use tag(mob, 'id'))")
+    dur, target = report.get("duration", 0.0), scene.duration
+    tol = max(2.0, 0.3 * target)
+    if abs(dur - target) > tol:
+        problems.append(f"duration {dur:.1f}s vs storyboard {target:.1f}s (allowed +/-{tol:.1f}s); adjust run_time/wait")
+    spoken = [" ".join(n["text"].split()) for n in report.get("narration", [])]
+    for line in scene.narration:
+        if line not in spoken:
+            problems.append(f'narration line never spoken: "{line[:60]}" (use: with self.narrate("...") as n:)')
+    for issue in report.get("layout_issues", []):
+        problems.append(f"layout {issue['kind']} at {issue['first_at']}s: {issue['message']}")
+    return problems
+
+
+def _continuity(sb: Storyboard, scene: SceneSpec, report: dict, build: Path) -> list[str]:
+    if scene.transition_in != "seamless":
+        return []
+    prev = sb.previous(scene.id)
+    pchk = _read_json(sb.root / "build" / prev.id / "check.json")
+    if not pchk or not pchk.get("passed"):
+        return [f"continuity: previous scene '{prev.id}' must pass `studio check` first"]
+    problems = []
+    end = pchk["render"].get("element_boxes_end", {})
+    start = report.get("element_boxes_start", {})
+    for h in scene.handoff:
+        if h not in end:
+            problems.append(f"continuity: '{h}' is not on screen at the end of {prev.id}")
+        elif h not in start:
+            problems.append(f"continuity: '{h}' must already be on screen before this scene's first animation "
+                            f"(self.add it at the same position {prev.id} left it)")
+        else:
+            a, b = end[h], start[h]
+            ca, cb = ((a[0] + a[2]) / 2, (a[1] + a[3]) / 2), ((b[0] + b[2]) / 2, (b[1] + b[3]) / 2)
+            moved = max(abs(ca[0] - cb[0]), abs(ca[1] - cb[1]))
+            resized = max(abs((a[2] - a[0]) - (b[2] - b[0])), abs((a[3] - a[1]) - (b[3] - b[1])))
+            if moved > HANDOFF_TOL or resized > HANDOFF_TOL:
+                problems.append(f"continuity: '{h}' jumps across the cut: ends at center ({ca[0]:.2f}, {ca[1]:.2f}) "
+                                f"in {prev.id}, starts at ({cb[0]:.2f}, {cb[1]:.2f}) here")
+    last = _edge_frame(pchk["render"]["movie"], "last", build / "prev_last.png")
+    first = _edge_frame(report["movie"], "first", build / "first.png")
+    if last and first:
+        d = _frame_diff(last, first)
+        if d is not None and d > FRAME_DIFF_MAX:
+            problems.append(f"continuity: visible jump at the cut (frame difference {d:.3f} > {FRAME_DIFF_MAX}); "
+                            f"compare {_rel(last)} with {_rel(first)}: something other than the handoff elements "
+                            "appears or disappears (captions? titles?)")
+    return problems
+
+
+# ---------------------------------------------------------------- commands
+
+def cmd_doctor(_args) -> int:
+    ok = True
+    try:
+        import manim
+
+        print(f"ok   manim {manim.__version__}")
+    except Exception as e:  # pragma: no cover
+        ok = False
+        print(f"FAIL manim not importable: {e}")
+    for tool, why in [("ffmpeg", "stitching, contact sheets, continuity"), ("latex", "MathTex/Tex (format.latex: true)"),
+                      ("dvisvgm", "MathTex/Tex (format.latex: true)"), ("espeak-ng", "voice engine 'espeak'")]:
+        path = shutil.which(tool)
+        print(f"{'ok  ' if path else 'warn'} {tool:9s} {path or 'missing'}  ({why})")
+        ok &= bool(path) or tool != "ffmpeg"
+    fc = subprocess.run(["fc-list"], capture_output=True, text=True) if shutil.which("fc-list") else None
+    print("ok   font DejaVu Sans" if fc and "DejaVu Sans" in fc.stdout
+          else "warn font DejaVu Sans not found (install fonts-dejavu or change THEME fonts)")
+    from .voice import KOKORO_DIR
+    try:
+        import kokoro_onnx  # noqa: F401
+        has_pkg = True
+    except ImportError:
+        has_pkg = False
+    has_model = (KOKORO_DIR / "kokoro-v1.0.int8.onnx").exists()
+    print(f"{'ok  ' if has_pkg and has_model else 'warn'} kokoro    package={'yes' if has_pkg else 'no (pip install kokoro-onnx)'} "
+          f"models={'yes' if has_model else 'no (studio fetch-voice)'}  (voice engine 'kokoro')")
+    return 0 if ok else 1
+
+
+def cmd_new(args) -> int:
+    dest = PROJECTS / args.slug
+    if dest.exists():
+        sys.exit(f"ERROR: projects/{args.slug} already exists")
+    (dest / "scenes").mkdir(parents=True)
+    shutil.copy(TEMPLATES / "script.md", dest / "script.md")
+    shutil.copy(TEMPLATES / "review.yaml", dest / "review.yaml")
+    sb = (TEMPLATES / "storyboard.yaml").read_text().replace("PROJECT_SLUG", args.slug)
+    (dest / "storyboard.yaml").write_text(sb)
+    print(f"created projects/{args.slug}/ (script.md, storyboard.yaml, review.yaml, scenes/)")
+    print("next: write script.md, then ask your agent to run the storyboard stage")
+    return 0
+
+
+def cmd_validate(args) -> int:
+    sb = _load(args.slug)
+    try:
+        notes = load_review(sb.root, sb)
+    except StoryboardError as e:
+        print("REVIEW INVALID:")
+        for err in e.errors:
+            print(f"  - {err}")
+        return 1
+    total = sum(s.duration for s in sb.scenes)
+    print(f"ok   storyboard valid: {len(sb.scenes)} scenes, ~{total:.0f}s, status={sb.status}, "
+          f"latex={sb.latex}, voice={sb.voice.engine}")
+    for s in sb.scenes:
+        extra = f"  [{s.transition_in}{' <- ' + ','.join(s.handoff) if s.handoff else ''}]" if s.transition_in != "cut" else ""
+        print(f"     {s.id:18s} {s.cls:22s} {s.duration:5.1f}s  elements: {', '.join(e.id for e in s.elements)}{extra}")
+    open_notes = [n for n in notes if n.status == "open"]
+    if open_notes:
+        print(f"     {len(open_notes)} open review note(s): studio notes {sb.project}")
+    if sb.status == "draft":
+        print("next: human reviews storyboard.yaml and sets status: approved")
+    return 0
+
+
+def cmd_fetch_voice(_args) -> int:
+    from .voice import fetch_kokoro
+
+    for p in fetch_kokoro():
+        print(f"ok   {p} ({p.stat().st_size // 1_000_000} MB)")
+    return 0
+
+
+def cmd_narrate(args) -> int:
+    from .voice import VoiceError, get_clip
+
+    sb = _load(args.slug)
+    env = _env(sb)
+    settings = {"engine": sb.voice.engine, "voice": sb.voice.voice, "speed": sb.voice.speed,
+                "cache": Path(env["STUDIO_AUDIO_DIR"])}
+    warn = 0
+    for scene in _scenes(sb, args.scene):
+        if not scene.narration:
+            print(f"     {scene.id:18s} no narration")
+            continue
+        try:
+            clips = [get_clip(line, settings) for line in scene.narration]
+        except VoiceError as e:
+            print(f"FAIL {e}")
+            return 1
+        speech = sum(c.duration for c in clips)
+        flag = "ok  "
+        if speech > scene.duration - 0.3:
+            flag, warn = "warn", warn + 1
+        print(f"{flag} {scene.id:18s} speech {speech:5.1f}s / scene {scene.duration:4.1f}s  ({len(clips)} line(s), engine {sb.voice.engine})")
+    if warn:
+        print("note: speech longer than the scene means the scene will run long; raise `duration` or shorten lines")
+    return 0
+
+
+def cmd_check(args) -> int:
+    sb = _load(args.slug)
+    _require_approved(sb, args.allow_draft)
+    failed = 0
+    targets = _scenes(sb, args.scene)
+    if args.stale:
+        targets = [s for s in targets if _check_state(sb, s) != "passed"]
+        if not targets:
+            print("nothing to do: every scene passed and nothing changed since")
+            return 0
+    for scene in targets:
+        build = sb.root / "build" / scene.id
+        build.mkdir(parents=True, exist_ok=True)
+        hashes = _hashes(sb, scene)
+        lint = lint_scene(sb.root / "scenes" / scene.file_name, scene.cls, sb.latex)
+        result = {"scene": scene.id, "lint": lint, "passed": False, "hashes": hashes}
+        if lint:
+            print(f"FAIL {scene.id}: lint")
+            for e in lint:
+                print(f"     - {e}")
+            failed += 1
+            (build / "check.json").write_text(json.dumps(result, indent=2))
+            continue
+        report = _render(sb, scene, "l", build)
+        if not report.get("ok"):
+            print(f"FAIL {scene.id}: render error: {report.get('error')}")
+            for line in report.get("error_in_scene_file", []) or report.get("stderr_tail", []):
+                print(f"     at {line}")
+            failed += 1
+            result["render"] = report
+            (build / "check.json").write_text(json.dumps(result, indent=2))
+            continue
+        sheet = _contact_sheet(report.get("movie"), report.get("duration", 0), build / "sheet.png")
+        problems = _contract(sb, scene, report) + _continuity(sb, scene, report, build)
+        result.update(render=report, contract=problems, sheet=sheet, passed=not problems)
+        (build / "check.json").write_text(json.dumps(result, indent=2))
+        if problems:
+            failed += 1
+            print(f"FAIL {scene.id}: {len(problems)} problem(s)")
+            for p in problems:
+                print(f"     - {p}")
+        else:
+            seam = f", seamless from {sb.previous(scene.id).id}" if scene.transition_in == "seamless" else ""
+            print(f"PASS {scene.id}: {report['duration']:.1f}s (target {scene.duration:.0f}s{seam})")
+        if sheet:
+            print(f"     contact sheet: {_rel(sheet)}  (look at it if you can read images)")
+    return 1 if failed else 0
+
+
+def _parse_range(s: str) -> str:
+    try:
+        a, b = (int(x) for x in s.replace(",", "-").split("-"))
+    except ValueError:
+        sys.exit("ERROR: --anims takes a range like 3-6 (numbers from `studio timeline`)")
+    return f"{a},{b + 1}"  # manim's upto is exclusive
+
+
+def cmd_preview(args) -> int:
+    sb = _load(args.slug)
+    scene = sb.scene(args.scene)
+    out = sb.root / "build" / scene.id / "preview"
+    report = _render(sb, scene, args.quality, out, _parse_range(args.anims) if args.anims else None)
+    if not report.get("ok"):
+        print(f"FAIL {scene.id}: {report.get('error')}")
+        for line in report.get("error_in_scene_file", []):
+            print(f"     at {line}")
+        return 1
+    dest = out / f"{scene.id}_preview.mp4"
+    shutil.copy(report["movie"], dest)
+    print(f"DONE {_rel(dest)}  (animations {args.anims or 'all'}, -q{args.quality})")
+    return 0
+
+
+def cmd_timeline(args) -> int:
+    sb = _load(args.slug)
+    scene = sb.scene(args.scene)
+    chk = _read_json(sb.root / "build" / scene.id / "check.json")
+    if not chk or "render" not in chk:
+        sys.exit(f"ERROR: run `studio check {sb.project} --scene {scene.id}` first")
+    print(f"{scene.id}  ({chk['render'].get('duration', 0):.1f}s)   n  kind  start-end")
+    for ev in chk["render"].get("timeline", []):
+        print(f"     {ev['n']:>3}  {ev['kind']:4s}  {ev['start']:5.1f}-{ev['end']:5.1f}s")
+    for n in chk["render"].get("narration", []):
+        print(f'     voice {n["start"]:5.1f}-{n["end"]:5.1f}s  "{n["text"][:60]}"')
+    return 0
+
+
+def cmd_render(args) -> int:
+    sb = _load(args.slug)
+    _require_approved(sb, args.allow_draft)
+    final = sb.root / "final"
+    final.mkdir(exist_ok=True)
+    failed = done = 0
+    for scene in _scenes(sb, args.scene):
+        state = _check_state(sb, scene)
+        if state != "passed":
+            print(f"SKIP {scene.id}: check is {state}; run studio check {sb.project} --scene {scene.id}")
+            failed += 1
+            continue
+        if not args.all and not args.scene and _final_state(sb, scene) == "fresh":
+            continue
+        q = args.quality or sb.quality_final
+        report = _render(sb, scene, q, sb.root / "build" / scene.id / f"final_{q}")
+        if not report.get("ok"):
+            print(f"FAIL {scene.id}: {report.get('error')}")
+            failed += 1
+            continue
+        shutil.copy(report["movie"], final / f"{scene.id}.mp4")
+        meta = {"duration": report["duration"], "quality": q, "hashes": _hashes(sb, scene),
+                "narration": report.get("narration", [])}
+        (final / f"{scene.id}.json").write_text(json.dumps(meta, indent=2))
+        done += 1
+        print(f"DONE {scene.id}: final/{scene.id}.mp4 ({report['duration']:.1f}s, -q{q})")
+    if not done and not failed:
+        print("nothing to render: every final is up to date (use --all to force)")
+    return 1 if failed else 0
+
+
+def _ts(sec: float) -> str:
+    ms = int(round(max(sec, 0) * 1000))
+    h, ms = divmod(ms, 3_600_000)
+    m, ms = divmod(ms, 60_000)
+    s, ms = divmod(ms, 1000)
+    return f"{h:02d}:{m:02d}:{s:02d},{ms:03d}"
+
+
+def cmd_stitch(args) -> int:
+    sb = _load(args.slug)
+    final = sb.root / "final"
+    problems = [f"{s.id}: {_final_state(sb, s)}" for s in sb.scenes if _final_state(sb, s) != "fresh"]
+    if problems:
+        sys.exit(f"ERROR: final renders missing or stale ({'; '.join(problems)}). Run: studio render {sb.project}")
+    out = sb.root / "out"
+    out.mkdir(exist_ok=True)
+    fs = sb.fade_seconds
+    probes = [_probe(final / f"{s.id}.mp4") for s in sb.scenes]
+    fps = probes[0]["fps"]
+
+    inputs: list[str] = []
+    filters: list[str] = []
+    for s in sb.scenes:
+        inputs += ["-i", str(final / f"{s.id}.mp4")]
+    n_inputs = len(sb.scenes)
+    audio_idx = {}
+    for i, p in enumerate(probes):  # silent audio for scenes without narration, so every segment has audio
+        if not p["audio"]:
+            audio_idx[i] = n_inputs
+            n_inputs += 1
+            inputs += ["-f", "lavfi", "-t", f"{p['duration']:.3f}", "-i", "anullsrc=r=48000:cl=stereo"]
+    for i, p in enumerate(probes):
+        d = p["duration"]
+        vf = f"[{i}:v]fps={fps},format=yuv420p,settb=AVTB,setpts=PTS-STARTPTS"
+        af = f"[{audio_idx.get(i, i)}:a]aresample=48000,aformat=channel_layouts=stereo,asetpts=PTS-STARTPTS,apad,atrim=0:{d:.3f}"
+        if i == 0 and sb.scenes[0].transition_in == "fade":
+            vf += f",fade=t=in:st=0:d={fs}"
+            af += f",afade=t=in:st=0:d={fs}"
+        filters += [f"{vf}[v{i}]", f"{af}[a{i}]"]
+
+    cur_v, cur_a, cur_len = "[v0]", "[a0]", probes[0]["duration"]
+    starts = [0.0]
+    for i in range(1, len(sb.scenes)):
+        d = probes[i]["duration"]
+        if sb.scenes[i].transition_in == "fade" and cur_len > fs and d > fs:
+            off = cur_len - fs
+            filters.append(f"{cur_v}[v{i}]xfade=transition=fade:duration={fs}:offset={off:.3f}[xv{i}]")
+            filters.append(f"{cur_a}[a{i}]acrossfade=d={fs}[xa{i}]")
+            starts.append(off)
+            cur_len = off + d
+        else:  # cut and seamless are both hard cuts; seamless was verified frame-identical by check
+            filters.append(f"{cur_v}{cur_a}[v{i}][a{i}]concat=n=2:v=1:a=1[xv{i}][xa{i}]")
+            starts.append(cur_len)
+            cur_len += d
+        cur_v, cur_a = f"[xv{i}]", f"[xa{i}]"
+
+    target = out / f"{sb.project}.mp4"
+    proc = _ffmpeg(*inputs, "-filter_complex", ";".join(filters), "-map", cur_v, "-map", cur_a,
+                   "-c:v", "libx264", "-crf", "18", "-preset", "medium", "-pix_fmt", "yuv420p",
+                   "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", str(target))
+    if proc.returncode != 0:
+        print(proc.stderr[-2000:])
+        return 1
+
+    cues = []
+    for s, st in zip(sb.scenes, starts):
+        meta = _read_json(final / f"{s.id}.json") or {}
+        lines = meta.get("narration") or []
+        if lines:
+            cues += [(st + n["start"], st + n["end"], n["text"]) for n in lines]
+        elif s.narration_text:
+            cues.append((st, st + meta.get("duration", s.duration), s.narration_text))
+    cues.sort(key=lambda c: c[0])
+    for k in range(1, len(cues)):  # frame rounding can overlap cues by a few ms
+        if cues[k][0] < cues[k - 1][1]:
+            cues[k - 1] = (cues[k - 1][0], cues[k][0], cues[k - 1][2])
+    srt = "\n".join(f"{k}\n{_ts(a)} --> {_ts(b)}\n{t}\n" for k, (a, b, t) in enumerate(cues, 1))
+    (out / f"{sb.project}.srt").write_text(srt)
+    print(f"DONE {_rel(target)} ({cur_len:.1f}s, {len(sb.scenes)} scenes) + {sb.project}.srt")
+    return 0
+
+
+def cmd_status(args) -> int:
+    sb = _load(args.slug)
+    print(f"{sb.title}  [{sb.status}]  voice={sb.voice.engine}")
+    labels = {"missing": "no scene file", "unchecked": "written, not checked", "failed": "check FAILED",
+              "stale": "CHANGED since last check", "passed": "check passed"}
+    for s in sb.scenes:
+        st = _check_state(sb, s)
+        fin = _final_state(sb, s)
+        fin_txt = {"none": "", "stale": " | final outdated", "fresh": " | final ok"}[fin]
+        print(f"  {s.id:18s} {labels[st]}{fin_txt}")
+    try:
+        notes = [n for n in load_review(sb.root, sb) if n.status == "open"]
+    except StoryboardError:
+        notes = []
+        print("  review.yaml is invalid: studio validate", sb.project)
+    if notes:
+        print(f"  {len(notes)} open review note(s): studio notes {sb.project}")
+    out = sb.root / "out" / f"{sb.project}.mp4"
+    print(f"  video: {_rel(out) if out.exists() else 'not stitched yet'}")
+    return 0
+
+
+def cmd_notes(args) -> int:
+    sb = _load(args.slug)
+    try:
+        notes = load_review(sb.root, sb)
+    except StoryboardError as e:
+        print("REVIEW INVALID:")
+        for err in e.errors:
+            print(f"  - {err}")
+        return 1
+    open_notes = [n for n in notes if n.status == "open"]
+    if not open_notes:
+        print("no open notes")
+        return 0
+    for n in open_notes:
+        at = f" @ {n.at}" if n.at else ""
+        print(f"  [{n.index}] {n.scene}{at}: {n.note}")
+    print(f"After applying a note: set its status: done and add a one-line reply: in projects/{sb.project}/review.yaml")
+    return 0
+
+
+REVIEW_CSS = """
+:root{--bg:#0f1117;--panel:#171a23;--fg:#e8e6e3;--muted:#8a8f98;--accent:#4cc9f0;--good:#7bd389;--bad:#f25f5c;--warn:#f7b267}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,sans-serif}
+main{max-width:1100px;margin:0 auto;padding:24px 16px 80px}h1{font-size:22px;margin:0 0 4px}h2{font-size:17px;margin:0}
+.muted{color:var(--muted)}.scene{background:var(--panel);border-radius:10px;padding:16px;margin:18px 0}
+.head{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;margin-bottom:10px}
+.pill{font-size:12px;padding:2px 8px;border-radius:99px;border:1px solid var(--muted);color:var(--muted)}
+.pill.passed{border-color:var(--good);color:var(--good)}.pill.failed,.pill.stale{border-color:var(--warn);color:var(--warn)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media(max-width:800px){.grid{grid-template-columns:1fr}}
+video,img{width:100%;border-radius:6px;background:#000}ul{margin:4px 0 8px;padding-left:18px}
+table{border-collapse:collapse;font:12px ui-monospace,monospace}td{padding:1px 8px 1px 0;color:var(--muted)}
+details summary{cursor:pointer;color:var(--accent)}.notes li{color:var(--warn)}
+form{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}input,textarea{background:#0b0d12;color:var(--fg);border:1px solid #2a2f3a;border-radius:6px;padding:6px 8px;font:inherit}
+input.at{width:110px}input.note{flex:1;min-width:220px}button{background:var(--accent);color:#000;border:0;border-radius:6px;padding:6px 12px;font-weight:600;cursor:pointer}
+#out{width:100%;height:160px;font:13px ui-monospace,monospace}.bar{position:sticky;bottom:0;background:var(--bg);padding:10px 0;border-top:1px solid #2a2f3a}
+"""
+
+REVIEW_JS = """
+const out=document.getElementById('out');
+function add(e,scene){e.preventDefault();const f=e.target;const note=f.note.value.trim();if(!note)return;
+ const at=f.at.value.trim();let y=`  - scene: ${scene}\\n`;if(at)y+=`    at: "${at.replace(/"/g,'\\\\"')}"\\n`;
+ y+=`    note: "${note.replace(/"/g,'\\\\"')}"\\n    status: open\\n`;out.value+=y;f.note.value='';f.at.value='';}
+function copyNotes(){out.select();navigator.clipboard&&navigator.clipboard.writeText(out.value);}
+"""
+
+
+def cmd_review(args) -> int:
+    sb = _load(args.slug)
+    rdir = sb.root / "review"
+    rdir.mkdir(exist_ok=True)
+    try:
+        notes = load_review(sb.root, sb)
+    except StoryboardError:
+        notes = []
+
+    def rel(p) -> str:
+        return html.escape(os.path.relpath(Path(p).resolve(), rdir.resolve()))
+
+    parts = [f"<h1>{html.escape(sb.title)}</h1><p class='muted'>{sb.project} · status {sb.status} · "
+             f"voice {sb.voice.engine} · generated by <code>studio review</code></p>"]
+    full = sb.root / "out" / f"{sb.project}.mp4"
+    if full.exists():
+        parts.append(f"<div class='scene'><h2>Full video</h2><p class='muted'>Captions: out/{sb.project}.srt</p>"
+                     f"<video controls preload='metadata' src='{rel(full)}'></video></div>")
+    for s in sb.scenes:
+        state = _check_state(sb, s)
+        chk = _read_json(sb.root / "build" / s.id / "check.json") or {}
+        r = chk.get("render") or {}
+        fin = sb.root / "final" / f"{s.id}.mp4"
+        movie = fin if _final_state(sb, s) == "fresh" else (Path(r["movie"]) if r.get("movie") else None)
+        sheet = chk.get("sheet")
+        tl = "".join(f"<tr><td>{e['n']}</td><td>{e['kind']}</td><td>{e['start']:.1f}–{e['end']:.1f}s</td></tr>"
+                     for e in r.get("timeline", []))
+        problems = "".join(f"<li>{html.escape(p)}</li>" for p in chk.get("contract", []) + chk.get("lint", []))
+        snotes = "".join(f"<li>[{n.status}] {html.escape((n.at + ': ') if n.at else '')}{html.escape(n.note)}"
+                         f"{(' — ' + html.escape(n.reply)) if n.reply else ''}</li>" for n in notes if n.scene == s.id)
+        parts.append(f"""
+<div class='scene' id='{s.id}'>
+ <div class='head'><h2>{s.id}</h2><span class='muted'>{s.cls} · {s.duration:.0f}s · in: {s.transition_in}</span>
+  <span class='pill {state}'>{state}</span></div>
+ <div class='grid'>
+  <div>{f"<video controls preload='metadata' src='{rel(movie)}'></video>" if movie and movie.exists() else "<p class='muted'>not rendered yet</p>"}
+   {f"<img src='{rel(sheet)}' alt='contact sheet'>" if sheet and Path(sheet).exists() else ""}</div>
+  <div><b>Goal</b><p>{html.escape(s.goal)}</p>
+   {"<b>Narration</b><ul>" + "".join(f"<li>{html.escape(x)}</li>" for x in s.narration) + "</ul>" if s.narration else ""}
+   <b>Beats</b><ul>{"".join(f"<li>{html.escape(b)}</li>" for b in s.beats)}</ul>
+   {f"<b>Check problems</b><ul class='notes'>{problems}</ul>" if problems else ""}
+   {f"<b>Notes</b><ul class='notes'>{snotes}</ul>" if snotes else ""}
+   {f"<details><summary>Animation timeline</summary><table>{tl}</table></details>" if tl else ""}
+  </div>
+ </div>
+ <form onsubmit="add(event,'{s.id}')"><input class='at' name='at' placeholder='at (e.g. 5-9s or anim 7)'>
+  <input class='note' name='note' placeholder='What should change in {s.id}?'><button>Add note</button></form>
+</div>""")
+    parts.append("<div class='bar'><b>New notes</b> <span class='muted'>— paste under <code>notes:</code> in "
+                 f"projects/{sb.project}/review.yaml, then ask the agent to /revise {sb.project}</span>"
+                 "<textarea id='out'></textarea><button onclick='copyNotes()'>Copy</button></div>")
+    page = (f"<!doctype html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>"
+            f"<title>Review · {html.escape(sb.project)}</title><style>{REVIEW_CSS}</style></head><body><main>"
+            + "".join(parts) + f"</main><script>{REVIEW_JS}</script></body></html>")
+    (rdir / "index.html").write_text(page)
+    print(f"DONE {_rel(rdir / 'index.html')}  (open it in a browser: xdg-open {_rel(rdir / 'index.html')})")
+    return 0
+
+
+def main(argv=None) -> int:
+    import signal
+
+    if hasattr(signal, "SIGPIPE"):  # `studio ... | head` should not print a traceback
+        signal.signal(signal.SIGPIPE, signal.SIG_DFL)
+    ap = argparse.ArgumentParser(prog="studio", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("doctor").set_defaults(fn=cmd_doctor)
+    sub.add_parser("fetch-voice").set_defaults(fn=cmd_fetch_voice)
+    for name, fn in (("new", cmd_new), ("validate", cmd_validate), ("stitch", cmd_stitch), ("status", cmd_status),
+                     ("notes", cmd_notes), ("review", cmd_review)):
+        p = sub.add_parser(name)
+        p.add_argument("slug")
+        p.set_defaults(fn=fn)
+    p = sub.add_parser("narrate"); p.add_argument("slug"); p.add_argument("--scene"); p.set_defaults(fn=cmd_narrate)
+    p = sub.add_parser("check")
+    p.add_argument("slug"); p.add_argument("--scene", help="only this scene id")
+    p.add_argument("--stale", action="store_true", help="only scenes that are unchecked, failed or changed")
+    p.add_argument("--allow-draft", action="store_true", help="humans only: skip the approval gate")
+    p.set_defaults(fn=cmd_check)
+    p = sub.add_parser("render")
+    p.add_argument("slug"); p.add_argument("--scene", help="only this scene id (always re-renders it)")
+    p.add_argument("--all", action="store_true", help="re-render every scene, even if up to date")
+    p.add_argument("--quality", choices=["l", "m", "h", "k"], help="override format.quality_final")
+    p.add_argument("--allow-draft", action="store_true", help="humans only: skip the approval gate")
+    p.set_defaults(fn=cmd_render)
+    p = sub.add_parser("preview")
+    p.add_argument("slug"); p.add_argument("--scene", required=True)
+    p.add_argument("--anims", help="animation range from `studio timeline`, e.g. 3-6")
+    p.add_argument("--quality", choices=["l", "m", "h"], default="l")
+    p.set_defaults(fn=cmd_preview)
+    p = sub.add_parser("timeline"); p.add_argument("slug"); p.add_argument("--scene", required=True); p.set_defaults(fn=cmd_timeline)
+    args = ap.parse_args(argv)
+    return args.fn(args)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

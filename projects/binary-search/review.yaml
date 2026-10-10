@@ -1,0 +1,15 @@
+# Review notes: what you want changed after watching a render.
+# Easiest: run `studio review <slug>`, open review/index.html, type notes under each
+# scene, click Copy, paste below. Then ask the agent: /revise <slug>
+#
+#   scene   scene id (or "all")
+#   at      optional: a time range ("5-9s"), a beat ("beat 3"), or an animation
+#           number from `studio timeline` ("anim 7")
+#   note    the change, in plain words
+#   status  open -> done (agent, with a one-line reply) -> accepted (you) or wontfix
+notes:
+  - scene: s03_trace
+    at: "anim 2"
+    note: "Make the 'go right' comparison text blue instead of white so it reads as an action."
+    status: done
+    reply: "Comparison text now uses THEME accent (blue) for go left/right; 'found' stays green."
