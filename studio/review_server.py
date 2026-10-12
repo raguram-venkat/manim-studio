@@ -1,4 +1,4 @@
-"""`studio review <slug> --serve`: the interactive review page and its API (contract: docs/REVIEW_API.md).
+"""`studio review <slug> --serve`: the interactive review page and its API (contract: docs/design/REVIEW_API.md).
 
 Stdlib HTTP server bound to 127.0.0.1. Media is served with HTTP Range support (video seeking needs 206 responses).
 review.yaml is re-read on every request and written atomically under a lock, keeping its comment header.

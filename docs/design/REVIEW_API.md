@@ -1,5 +1,15 @@
 # Review server API contract
 
+Implemented in `studio/review_server.py` and `studio/notes.py`. Where the implementation refined the original contract:
+- `POST /api/notes` returns 201.
+- An `at` time range is normalized to `"0.50-1.50s"`; `at: "anim 7"` / `"anim 7-9"` fills `anim` directly.
+- `PATCH` rejects unknown fields (400) and ignores `id`, `scene`, `anim` (so a whole note can be sent back).
+- Reading notes (`GET /api/notes`, the page load) assigns ids to old notes that have none and saves the file, so they
+  can be edited and deleted.
+- `/media/out/` serves only `<slug>.mp4`, `<slug>.srt`, `<slug>.timeline.json` and `captions.vtt` (the out folder
+  may be shared by several projects).
+- Request bodies are capped at 5 MB (413).
+
 Server: `studio review <slug> --serve [--port 8765] [--no-open]`. `ThreadingHTTPServer` bound to `127.0.0.1`.
 Every request re-reads `review.yaml`, so edits by `/revise` show up after a refresh. Without `--serve`, today's static
 page is unchanged.

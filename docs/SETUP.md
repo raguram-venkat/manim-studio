@@ -1,19 +1,17 @@
-# manim-studio: setup and operating guide
+# manim-studio: reference
 
-## 1. Local setup (Ubuntu, once)
+Details behind the short guides: install specifics, GitHub and cloud setup, model backends, how in-place edits and
+seamless joins work, narration engines, and troubleshooting. For doing things step by step see
+[QUICKSTART.md](QUICKSTART.md) (one video), [PARALLEL.md](PARALLEL.md) (several in the cloud) and
+[REVIEW_TOUR.md](REVIEW_TOUR.md) (the review page).
 
-```bash
-unzip manim-studio.zip -d ~/code/manim-studio && cd ~/code/manim-studio
-git init -b main && git add -A && git commit -m "manim-studio initial"
-bash scripts/setup-local.sh        # apt: ffmpeg, cairo/pango, LaTeX, espeak-ng; uv venv (Python 3.12);
-                                   # installs studio + kokoro-onnx; downloads Kokoro voice (~120 MB)
-source .venv/bin/activate
-pytest -q                          # 14 tests, ~20s
-studio doctor                      # every line should say ok
-studio review binary-search && xdg-open projects/binary-search/review/index.html
-```
+## 1. Local setup
 
-Flags: `WITH_LATEX=0` skips LaTeX (no equations / numbered axes), `WITH_TTS=0` skips narration.
+The steps are in [QUICKSTART.md](QUICKSTART.md) section 0 (Ubuntu, Debian or WSL2). What `scripts/setup-local.sh`
+does: apt installs ffmpeg, cairo/pango, LaTeX and espeak-ng; it creates a Python 3.12 uv venv in `.venv`, installs
+`studio` with kokoro-onnx, and downloads the Kokoro voice (~120 MB). `WITH_LATEX=0` skips LaTeX (no equations or
+numbered axes); `WITH_TTS=0` skips narration. Where files go (projects, heavy work folders, videos, caches) is set
+in `.env` (see `.env.example`); `studio config <slug>` shows the result.
 
 ## 2. GitHub repo (needed for cloud sessions)
 
@@ -23,7 +21,7 @@ gh repo create manim-studio --private --source . --push
 Then install the Claude GitHub App on that repo: open claude.ai/code, connect GitHub, and grant it access to
 `manim-studio`. (Alternative: run `/web-setup` inside local Claude Code to reuse your `gh` token.)
 
-## 3. Cloud environment (once, while you still have Pro + the cloud credit)
+## 3. Cloud environment (once)
 
 1. claude.ai/code → cloud icon above the message box → **Add cloud environment** (or the gear on Default).
 2. Network access: **Trusted** (covers apt, PyPI, GitHub; Kokoro's model download comes from GitHub).
@@ -35,44 +33,18 @@ Then install the Claude GitHub App on that repo: open claude.ai/code, connect Gi
 
 The repo's `.claude/settings.json` hook (`scripts/session-start.sh`) installs the package in every cloud session.
 
-## 4. Making one video
+## 4. One video, and several in parallel
 
-| Step | You | Agent / command |
-|---|---|---|
-| Create | `studio new attention-heads`, write `script.md` | |
-| Storyboard | | `/storyboard attention-heads` (runs on the `opus` alias automatically) |
-| Review plan | edit `storyboard.yaml`, set `status: approved` | |
-| Build | | `/build-scenes attention-heads` (loops on `studio check`) |
-| Ship | | `/ship attention-heads` → `out/attention-heads.mp4` + `.srt` + review page |
-| Review | open `review/index.html`, add notes, paste into `review.yaml` | |
-| Revise | | `/revise attention-heads` (changes only what notes ask, re-renders only changed scenes) |
+Step by step: [QUICKSTART.md](QUICKSTART.md) for one video, [PARALLEL.md](PARALLEL.md) for several in cloud sessions
+(`scripts/fanout.sh` / `scripts/collect.sh`). Everything also works without an agent:
+`studio check / render / stitch / review` by hand.
 
-Everything also works without an agent: `studio check / render / stitch / review` by hand.
+Cost note: storyboards and scene code are the only parts that use model tokens. Rendering, stitching and narration
+are plain compute, so final renders are cheapest done locally. The cloud-session credit pays for regular cloud
+sessions only (not Projects, Routines, Remote Control or chat), and parallel sessions share your plan's rate limits:
+3–4 at once is a sensible ceiling.
 
-## 5. Many videos in parallel on cloud credits
-
-The cloud-session credit pays for regular cloud sessions only, not Projects, Routines, Remote Control or chat.
-Each `claude --cloud` call is one independent session, so the unit of parallelism is one session per project.
-
-```bash
-# write script.md for each, commit, push, then:
-scripts/fanout.sh storyboard dijkstra two-pointers attention-heads
-scripts/collect.sh && scripts/collect.sh --merge       # pull the storyboard branches back
-# review + approve each storyboard locally, commit, push
-scripts/fanout.sh build dijkstra two-pointers attention-heads
-scripts/collect.sh --merge
-studio render <slug> && studio stitch <slug>           # final render locally (no model tokens needed)
-```
-
-What makes this efficient:
-- Storyboards and scene code are the only parts that use model tokens. Rendering, stitching and narration are plain
-  compute, so do final renders locally.
-- Each session works in its own `projects/<slug>/` folder, so merges don't conflict.
-- Run 3-4 sessions at once; they share your plan's rate limits.
-- Watch progress at claude.ai/code or in the mobile app. Check the credit balance in the usage menu after the first batch.
-- `fanout.sh` refuses to run with uncommitted or unpushed changes, because cloud sessions clone GitHub, not your disk.
-
-## 6. Switching between Claude, OpenRouter and DeepSeek
+## 5. Switching between Claude, OpenRouter and DeepSeek
 
 Add to `~/.bashrc`:
 
@@ -116,30 +88,12 @@ model exactly what to fix.
 
 `scripts/fanout.sh` always needs your claude.ai login: cloud sessions don't run through gateways.
 
-## 7. Reviewing and changing parts in place
+## 6. Reviewing and changing parts in place
 
-```bash
-studio review <slug> --serve        # opens http://127.0.0.1:8765 (local only); Ctrl+C to stop
-```
-**Watching and pinning notes**
-- The full video and every scene have their own player, with a timeline strip showing animations, narration cues,
-  notes and the waveform.
-- Mark a range with `I`/`O` (or drag the handles; they snap to animation boundaries, `Alt` disables snapping), then
-  `P` loops it, with optional lead-in padding. A floating preview window loops the range while you adjust it.
-  "Precise clip" cuts a frame-exact version on the server.
-- Notes are written straight into `review.yaml` with a scene-local `at`, the covered animation numbers (`anim`), an
-  optional type and priority, and optionally an attached frame you can draw boxes or arrows on.
-- Notes made on the full video are saved against the scene playing at that moment.
-
-**After a revision**
-- Each note shows the agent's reply with Accept / Won't fix / Reopen.
-- Scenes with a re-rendered note show a before/after view.
-- Tick "looks good" per scene to sign it off; the header counts progress.
-- "Copy /revise" puts the command on your clipboard.
-
-`studio review <slug>` without `--serve` still writes the old static page (copy-paste notes) for when you can't run
-the server. Then `/revise <slug>`, or `scripts/fanout.sh revise <slug> ...` to revise several projects in parallel in
-the cloud.
+Review with `studio review <slug> --serve` (the page, its keys and the note flow: [REVIEW_TOUR.md](REVIEW_TOUR.md)).
+Notes land in `review.yaml`; `/revise <slug>` applies them (or `scripts/fanout.sh revise <slug> ...` for several
+projects in the cloud). `studio review <slug>` without `--serve` still writes the old static page with copy-paste
+notes, for when you can't run the server.
 
 What makes in-place edits cheap:
 - `studio check --stale` re-checks only scenes whose file, storyboard entry, `scenes/common.py` or `studio/lib`
@@ -148,7 +102,7 @@ What makes in-place edits cheap:
   `studio preview <slug> --scene <id> --anims 6-8`, which renders just that stretch in seconds.
 - Narration audio is cached per line, so changing one sentence re-synthesizes only that sentence.
 
-## 8. Chunking and seamless continuity
+## 7. Chunking and seamless continuity
 
 Scenes are the chunks: each renders, checks and caches on its own. Their joins are declared per scene with
 `transition_in`:
@@ -167,7 +121,7 @@ extra text); the next scene calls the same function and `self.add(...)`s it befo
 If you edit a scene, any `seamless` scene after it becomes stale automatically, so a revision can't silently break a
 join. When a join does break, the check names the element and its two positions, and saves both frames for comparison.
 
-## 9. Narration
+## 8. Narration
 
 `format.voice.engine` in the storyboard:
 
@@ -181,7 +135,7 @@ join. When a join does break, the check names the element and its two positions,
 rendering. In scenes, `with self.narrate("line") as n:` plays the line and holds the scene until it finishes.
 `studio stitch` mixes the audio and writes `.srt` captions timed to each spoken line.
 
-## 10. Open-source pieces: used, borrowed from, and next steps
+## 9. Open-source pieces: used, borrowed from, and next steps
 
 | Project | Role here |
 |---|---|
@@ -194,7 +148,7 @@ rendering. In scenes, `with self.narrate("line") as n:` plays the line and holds
 | manimkit | its lint list and layout-check ideas informed `studio/lint.py` and the runner's checks |
 | adithya-s-k/manim_skill, Yusuke710/manim-skill | Manim best-practice rule files you can copy into `.claude/skills/` as extra reference for weaker models |
 
-## 11. Troubleshooting
+## 10. Troubleshooting
 
 | Symptom | Fix |
 |---|---|

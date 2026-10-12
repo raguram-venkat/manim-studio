@@ -1,7 +1,7 @@
 # Review UI: frontend design
 
 Vanilla JS, no build step, no CDN. Served by `studio review <slug> --serve` from `studio/review_ui/`.
-API: `docs/REVIEW_API.md`. Feature list: `docs/REVIEW_UI.md`.
+API: [REVIEW_API.md](REVIEW_API.md). Feature list: [REVIEW_UI.md](REVIEW_UI.md).
 
 ## Files
 

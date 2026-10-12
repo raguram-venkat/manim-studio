@@ -1,5 +1,7 @@
 # Interactive review: feature spec
 
+Status: **implemented** (raguram-venkat/manim-studio#6). User guide: [../REVIEW_TOUR.md](../REVIEW_TOUR.md).
+
 Goal: watch the video, pin a note to the exact moment, and have `/revise` get a precise, machine-readable target.
 Replaces the copy-and-paste flow of the static `review/index.html` (`cmd_review` in `studio/cli.py`).
 
