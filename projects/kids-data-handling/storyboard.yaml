@@ -1,46 +1,393 @@
 # Storyboard contract. The agent drafts it from script.md; YOU review and edit it,
 # then change status to approved. `studio check` refuses to build scenes until then.
+# Field reference: templates/storyboard.yaml
 #
-# Scene fields:
-#   id            snake_case; also the scene file name: scenes/<id>.py
-#   class         CamelCase Manim class name the scene file must define
-#   goal          ONE sentence: what the viewer understands after this scene
-#   duration      target seconds; check fails if the render is off by more than max(2s, 30%)
-#   narration     spoken lines (a list, one per sentence). Each must be spoken in the scene with
-#                 `with self.narrate("...")`. With voice engine none they only become captions/timing.
-#   elements      everything that must appear on screen; the scene calls tag(mob, "<id>") on each
-#   beats         ordered list of what happens, with rough timings
-#   transition_in how this scene starts relative to the previous one:
-#                   cut       hard cut (default)
-#                   fade      crossfade of format.fade_seconds (first scene: fade from black)
-#                   seamless  continues the previous scene's picture exactly; list the carried-over
-#                             element ids in `handoff`. check verifies they don't jump and the frames match.
-#   handoff       element ids shared with the previous scene (only with seamless)
-#   constraints   optional extra rules for this scene only
+# Colours for the whole video: mango = orange, apple = pink, banana = yellow, grapes = purple.
+# Pie chart: walk = green, bus = yellow, car = pink. Big keyword labels sit next to each picture.
 
-project: kids-data-handling          # must equal the folder name
-title: "Working title"
-status: draft                  # draft -> approved (human only)
+project: kids-data-handling
+title: "Data Handling: tally marks, pictographs, bar graphs and pie charts"
+status: approved
 format:
-  quality_final: m             # l=480p15  m=720p30  h=1080p60  k=4K
-  latex: false                 # true only if you have LaTeX installed and need MathTex
+  quality_final: m
+  latex: false
   background: "#0f1117"
   fade_seconds: 0.5
   voice:
-    engine: kokoro             # none | espeak | kokoro   (kokoro: pip install kokoro-onnx; studio fetch-voice)
-    voice: af_heart            # kokoro voice id (af_*, am_*, bf_*, bm_* ...)
-    speed: 1.0
+    engine: kokoro
+    voice: af_heart
+    speed: 0.85
 
 scenes:
-  - id: s01_intro
-    class: S01Intro
-    goal: "Viewer knows what problem this video solves."
-    duration: 6
+  - id: s01_hello
+    class: S01Hello
+    goal: "Viewer meets the stickman and hears the question: what is the favourite fruit in our class?"
+    duration: 9
     transition_in: fade
     narration:
-      - "One sentence the viewer hears."
+      - "Hello, friends!"
+      - "I have a question for you."
+      - "What is the favourite fruit in our class?"
     elements:
-      - {id: title, kind: text, content: "Title on screen"}
+      - {id: title, kind: text, content: "Data Handling"}
+      - {id: stickman, kind: group, notes: "waves, then looks puzzled"}
+      - {id: question, kind: text, content: "Favourite fruit?"}
+      - {id: question_mark, kind: text, content: "?"}
     beats:
-      - "0-2s: title writes in"
-      - "2-6s: hold while the line is spoken"
+      - "0-3s: title fades in, stickman appears and waves"
+      - "3-6s: hold"
+      - "6-12s: stickman looks puzzled, '?' pops over his head, 'Favourite fruit?' appears next to him"
+
+  - id: s02_data
+    class: S02Data
+    goal: "Viewer learns that data is information we count."
+    duration: 10
+    narration:
+      - "To find out, we need to collect data."
+      - "Data is information we count."
+      - "Data. Information we count!"
+    elements:
+      - {id: stickman, kind: group, notes: "points at the clipboard"}
+      - {id: clipboard, kind: shape, notes: "clipboard with fruit pictures and empty lines"}
+      - {id: data_label, kind: text, content: "DATA"}
+      - {id: data_meaning, kind: text, content: "information we count"}
+    beats:
+      - "0-4s: clipboard slides in, stickman points at it"
+      - "4-9s: big 'DATA' label writes in next to the clipboard, 'information we count' below it"
+      - "9-13s: label pulses once, hold"
+
+  - id: s03_votes
+    class: S03Votes
+    goal: "Viewer sees the class votes flying in and that a messy pile is hard to count."
+    duration: 11
+    narration:
+      - "Everyone in the class votes for one fruit."
+      - "Mango, apple, banana, grapes."
+      - "Oh no! It is too messy to count!"
+    elements:
+      - {id: votes, kind: group, content: "22 fruit pictures: 8 mango, 5 apple, 6 banana, 3 grapes, scattered"}
+      - {id: fruit_names, kind: text, content: ["MANGO", "APPLE", "BANANA", "GRAPES"]}
+      - {id: messy_label, kind: text, content: "TOO MESSY!"}
+      - {id: stickman, kind: group, notes: "puzzled"}
+    beats:
+      - "0-5s: fruit pictures fly in one by one and land in a messy pile"
+      - "5-9s: the four fruit names appear with one picture each"
+      - "9-15s: 'TOO MESSY!' appears, stickman looks puzzled, hold"
+
+  - id: s04_tally_lines
+    class: S04TallyLines
+    goal: "Viewer learns that a tally mark is one line for each vote."
+    duration: 9
+    transition_in: fade
+    narration:
+      - "Tally marks help us count."
+      - "We draw one line for each vote."
+      - "One, two, three, four."
+    elements:
+      - {id: tally_title, kind: text, content: "TALLY MARKS"}
+      - {id: tally_rule, kind: text, content: "1 line = 1 vote"}
+      - {id: four_lines, kind: shape, content: "4 thick vertical lines"}
+      - {id: counts, kind: text, content: ["1", "2", "3", "4"]}
+      - {id: stickman, kind: group, notes: "points at the lines"}
+    beats:
+      - "0-4s: 'TALLY MARKS' title, stickman points"
+      - "4-8s: '1 line = 1 vote' label"
+      - "8-15s: four lines drawn slowly one at a time with 1, 2, 3, 4 under them; hold"
+
+  - id: s05_tally_bundle
+    class: S05TallyBundle
+    goal: "Viewer sees the fifth line cross the four lines to make a bundle of five."
+    duration: 10
+    narration:
+      - "The fifth line goes across the four lines."
+      - "Now we have a bundle of five."
+      - "A bundle means five. Five!"
+    elements:
+      - {id: four_lines, kind: shape, content: "4 vertical lines"}
+      - {id: slash, kind: shape, content: "diagonal fifth line across the four"}
+      - {id: count_five, kind: text, content: "5"}
+      - {id: bundle_label, kind: text, content: "BUNDLE = 5"}
+      - {id: stickman, kind: group}
+    beats:
+      - "0-5s: the diagonal fifth line draws slowly across the four lines, '5' appears"
+      - "5-10s: a glow around the bundle, 'BUNDLE = 5' label"
+      - "10-14s: hold"
+
+  - id: s06_tally_table
+    class: S06TallyTable
+    goal: "Viewer reads the mango row of the tally table: one bundle and three more is eight."
+    duration: 12
+    narration:
+      - "Here are the fruit votes in a tally table."
+      - "Mango has one bundle of five, and three more."
+      - "Five, six, seven, eight. Mango has eight votes!"
+    elements:
+      - {id: table, kind: group, content: "columns Fruit | Tally | Votes; rows mango, apple, banana, grapes with pictures"}
+      - {id: tallies, kind: shape, content: "mango 8, apple 5, banana 6, grapes 3 as tally marks"}
+      - {id: mango_count, kind: text, content: "8"}
+      - {id: mango_highlight, kind: shape}
+    beats:
+      - "0-5s: table and all tally marks appear row by row"
+      - "5-10s: mango row highlights; the bundle glows, then the three extra lines"
+      - "10-16s: counting on 5, 6, 7, 8; '8' appears in the Votes column"
+
+  - id: s07_tally_count
+    class: S07TallyCount
+    goal: "Viewer reads apple 5, banana 6 and grapes 3 by counting bundles in fives and adding the extra lines."
+    duration: 15
+    narration:
+      - "Apple has one bundle. That is five."
+      - "Banana has one bundle and one more. That is six."
+      - "Grapes has three lines. That is three."
+      - "Count the bundles in fives, then add the extra lines."
+    elements:
+      - {id: table, kind: group}
+      - {id: tallies, kind: shape}
+      - {id: mango_count, kind: text, content: "8"}
+      - {id: apple_count, kind: text, content: "5"}
+      - {id: banana_count, kind: text, content: "6"}
+      - {id: grapes_count, kind: text, content: "3"}
+      - {id: tip, kind: text, content: "Count 5s, then add!"}
+    beats:
+      - "0-4s: apple row highlights, '5' appears"
+      - "4-9s: banana row highlights, '6' appears"
+      - "9-13s: grapes row highlights, '3' appears"
+      - "13-19s: tip label 'Count 5s, then add!'; hold"
+
+  - id: s08_pictograph
+    class: S08Pictograph
+    goal: "Viewer sees a pictograph where one picture means one vote."
+    duration: 11
+    transition_in: fade
+    narration:
+      - "A pictograph shows the same votes with pictures."
+      - "Here, one picture means one vote."
+      - "Mango has eight pictures. Eight votes!"
+    elements:
+      - {id: picto_title, kind: text, content: "PICTOGRAPH"}
+      - {id: picto_rows, kind: group, content: "mango 8, apple 5, banana 6, grapes 3 pictures"}
+      - {id: key1, kind: text, content: "one picture = 1 vote"}
+      - {id: mango_eight, kind: text, content: "8"}
+    beats:
+      - "0-5s: title, rows of pictures appear one row at a time"
+      - "5-9s: the key 'one picture = 1 vote' appears"
+      - "9-15s: mango pictures pulse one by one, '8' appears at the end of the row"
+
+  - id: s09_picto_key
+    class: S09PictoKey
+    goal: "Viewer learns that one picture can mean 2 votes, so half a picture means 1 vote."
+    duration: 10
+    narration:
+      - "What if there are lots and lots of votes?"
+      - "We can make one picture mean two votes."
+      - "Then half a picture means one vote."
+    elements:
+      - {id: stickman, kind: group, notes: "puzzled, then points"}
+      - {id: key2, kind: text, content: "one picture = 2 votes"}
+      - {id: whole_icon, kind: shape, content: "a whole mango = 2"}
+      - {id: half_icon, kind: shape, content: "half a mango = 1"}
+    beats:
+      - "0-4s: stickman puzzled"
+      - "4-9s: big key 'one picture = 2 votes' with a whole mango and '= 2'"
+      - "9-15s: the mango splits, half a mango with '= 1'; hold"
+
+  - id: s10_picto_half
+    class: S10PictoHalf
+    goal: "Viewer reads the pictograph with the key one picture = 2 votes, including half pictures."
+    duration: 15
+    narration:
+      - "Mango has four pictures. Two, four, six, eight!"
+      - "Apple has two and a half pictures. That is five."
+      - "Banana has three pictures. That is six."
+      - "Grapes has one and a half pictures. That is three."
+    elements:
+      - {id: picto2_rows, kind: group, content: "mango 4, apple 2 and a half, banana 3, grapes 1 and a half pictures"}
+      - {id: key2, kind: text, content: "one picture = 2 votes"}
+      - {id: row_totals, kind: text, content: ["8", "5", "6", "3"]}
+    beats:
+      - "0-5s: key at top; mango row of 4 pictures, counting 2, 4, 6, 8"
+      - "5-10s: apple row with half a picture, '5'"
+      - "10-14s: banana row, '6'"
+      - "14-20s: grapes row with half a picture, '3'; hold"
+
+  - id: s11_bar_axes
+    class: S11BarAxes
+    goal: "Viewer sees an empty bar graph and counts up the side from zero to eight."
+    duration: 9
+    transition_in: fade
+    narration:
+      - "A bar graph shows the same votes with bars."
+      - "We count up the side. Zero, one, two, all the way to eight."
+    elements:
+      - {id: bar_title, kind: text, content: "BAR GRAPH"}
+      - {id: axes, kind: group, content: "side numbers 0 to 8, fruit names along the bottom"}
+    beats:
+      - "0-4s: title and the two axis lines"
+      - "4-13s: side numbers 0 to 8 appear one by one going up; hold"
+
+  - id: s12_bars_grow
+    class: S12BarsGrow
+    goal: "Viewer watches each bar grow to its number: mango 8, apple 5, banana 6, grapes 3."
+    duration: 12
+    narration:
+      - "The mango bar grows up to eight."
+      - "The apple bar grows to five."
+      - "The banana bar grows to six."
+      - "The grapes bar grows to three."
+    elements:
+      - {id: bar_title, kind: text, content: "BAR GRAPH"}
+      - {id: axes, kind: group}
+      - {id: bars, kind: shape, content: "mango 8, apple 5, banana 6, grapes 3"}
+      - {id: bar_numbers, kind: text, content: ["8", "5", "6", "3"]}
+    beats:
+      - "0-4s: mango bar grows, '8' on top"
+      - "4-8s: apple bar grows, '5' on top"
+      - "8-12s: banana bar grows, '6' on top"
+      - "12-18s: grapes bar grows, '3' on top; hold"
+
+  - id: s13_bar_read
+    class: S13BarRead
+    goal: "Viewer finds the tallest bar (mango, most liked) and the shortest bar (grapes)."
+    duration: 11
+    narration:
+      - "Which bar is the tallest?"
+      - "Mango! Most children like mango best."
+      - "The shortest bar is grapes. Grapes got the fewest votes."
+    elements:
+      - {id: axes, kind: group}
+      - {id: bars, kind: shape}
+      - {id: bar_numbers, kind: text}
+      - {id: tallest_label, kind: text, content: "TALLEST: mango"}
+      - {id: shortest_label, kind: text, content: "SHORTEST: grapes"}
+    beats:
+      - "0-3s: graph on screen"
+      - "3-9s: mango bar glows, 'TALLEST: mango' label next to the graph"
+      - "9-17s: grapes bar glows, 'SHORTEST: grapes' label; hold"
+
+  - id: s14_bar_compare
+    class: S14BarCompare
+    goal: "Viewer compares mango and apple: 8 - 5 = 3 more children like mango."
+    duration: 10
+    narration:
+      - "How many more children like mango than apple?"
+      - "Eight take away five is three."
+      - "Three more children like mango!"
+    elements:
+      - {id: axes, kind: group}
+      - {id: bars, kind: shape}
+      - {id: bar_numbers, kind: text}
+      - {id: gap_marker, kind: shape, content: "dashed line from the mango top and an arrow over the apple bar"}
+      - {id: sum_label, kind: text, content: "8 − 5 = 3"}
+      - {id: more_label, kind: text, content: "3 more!"}
+    beats:
+      - "0-5s: mango and apple bars highlight; dashed line from the mango top across to apple; arrow shows the gap"
+      - "5-10s: '8 − 5 = 3' label"
+      - "10-15s: '3 more!' label; hold"
+
+  - id: s15_pie_intro
+    class: S15PieIntro
+    goal: "Viewer meets the pie chart and the new question: how do 4 friends get to school?"
+    duration: 13
+    transition_in: fade
+    narration:
+      - "A pie chart is a round chart cut into parts."
+      - "Here is a new question. How do four friends get to school?"
+      - "Two friends walk. One comes by bus. One comes by car."
+    elements:
+      - {id: pie_title, kind: text, content: "PIE CHART"}
+      - {id: empty_pie, kind: shape, content: "a circle"}
+      - {id: friends, kind: group, content: "4 small stickmen"}
+      - {id: friend_labels, kind: text, content: ["walk", "walk", "bus", "car"]}
+    beats:
+      - "0-5s: title and a big circle"
+      - "5-11s: four friends appear in a row"
+      - "11-19s: labels walk, walk, bus, car pop under the friends; hold"
+
+  - id: s16_pie_parts
+    class: S16PieParts
+    goal: "Viewer sees the circle cut into 4 equal parts and that walking takes 2 parts, which is half."
+    duration: 11
+    narration:
+      - "We cut the circle into four equal parts, one for each friend."
+      - "Two friends walk, so walking takes two parts. That is half the circle!"
+    elements:
+      - {id: pie, kind: shape, content: "circle cut into 4 equal parts"}
+      - {id: walk_part, kind: shape, content: "two parts, green"}
+      - {id: walk_label, kind: text, content: "WALK: half"}
+    beats:
+      - "0-5s: circle splits into 4 equal parts"
+      - "5-11s: two parts turn green, 'WALK: half'; hold"
+
+  - id: s17_pie_quarters
+    class: S17PieQuarters
+    goal: "Viewer sees that bus is one quarter and car is one quarter of the circle."
+    duration: 9
+    narration:
+      - "Bus takes one part. That is one quarter."
+      - "Car takes one part. That is one quarter too."
+    elements:
+      - {id: pie, kind: shape}
+      - {id: walk_part, kind: shape}
+      - {id: walk_label, kind: text, content: "WALK: half"}
+      - {id: bus_part, kind: shape, content: "one part, yellow"}
+      - {id: car_part, kind: shape, content: "one part, pink"}
+      - {id: bus_label, kind: text, content: "BUS: one quarter"}
+      - {id: car_label, kind: text, content: "CAR: one quarter"}
+    beats:
+      - "0-4s: one part turns yellow, 'BUS: one quarter'"
+      - "4-9s: last part turns pink, 'CAR: one quarter'; hold"
+
+  - id: s18_half_quarter
+    class: S18HalfQuarter
+    goal: "Viewer sees that the half is bigger than a quarter, so more friends walk."
+    duration: 11
+    narration:
+      - "Look! The half is bigger than a quarter."
+      - "A bigger part means more friends."
+      - "More friends walk to school than go by bus or car."
+    elements:
+      - {id: pie, kind: shape}
+      - {id: half_label, kind: text, content: "HALF = 2 friends"}
+      - {id: quarter_label, kind: text, content: "QUARTER = 1 friend"}
+      - {id: most_label, kind: text, content: "Most friends walk!"}
+      - {id: stickman, kind: group, notes: "points at the half"}
+    beats:
+      - "0-5s: walking half pops out a little, 'HALF = 2 friends'; one quarter pops, 'QUARTER = 1 friend'"
+      - "5-10s: stickman points at the half"
+      - "10-16s: 'Most friends walk!'; hold"
+
+  - id: s19_recap
+    class: S19Recap
+    goal: "Viewer remembers four ways to show data: tally marks, pictograph, bar graph, pie chart."
+    duration: 11
+    transition_in: fade
+    narration:
+      - "Today we learned four ways to show data."
+      - "Tally marks. Pictograph. Bar graph. Pie chart."
+      - "They all show what we counted!"
+    elements:
+      - {id: recap_title, kind: text, content: "4 ways to show data"}
+      - {id: mini_tally, kind: shape}
+      - {id: mini_picto, kind: group}
+      - {id: mini_bars, kind: shape}
+      - {id: mini_pie, kind: shape}
+      - {id: recap_labels, kind: text, content: ["Tally marks", "Pictograph", "Bar graph", "Pie chart"]}
+    beats:
+      - "0-4s: title"
+      - "4-12s: the four small pictures appear side by side with their names, one per word"
+      - "12-17s: all four glow together; hold"
+
+  - id: s20_goodbye
+    class: S20Goodbye
+    goal: "Viewer leaves happy: now you can count anything."
+    duration: 8
+    narration:
+      - "Hooray! Now you can count anything!"
+      - "Bye bye, friends!"
+    elements:
+      - {id: stickman, kind: group, notes: "cheers with both arms up"}
+      - {id: goodbye_text, kind: text, content: "Now you can count anything!"}
+      - {id: stars, kind: shape, content: "colourful stars around him"}
+    beats:
+      - "0-5s: stickman cheers, stars pop out, big text"
+      - "5-11s: stickman waves; hold"

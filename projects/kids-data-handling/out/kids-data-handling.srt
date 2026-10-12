@@ -1,0 +1,235 @@
+1
+00:00:00,000 --> 00:00:01,259
+Hello, friends!
+
+2
+00:00:03,600 --> 00:00:05,221
+I have a question for you.
+
+3
+00:00:05,700 --> 00:00:07,961
+What is the favourite fruit in our class?
+
+4
+00:00:09,400 --> 00:00:11,832
+To find out, we need to collect data.
+
+5
+00:00:12,500 --> 00:00:14,655
+Data is information we count.
+
+6
+00:00:15,333 --> 00:00:17,466
+Data. Information we count!
+
+7
+00:00:19,400 --> 00:00:21,832
+Everyone in the class votes for one fruit.
+
+8
+00:00:22,400 --> 00:00:24,576
+Mango, apple, banana, grapes.
+
+9
+00:00:25,167 --> 00:00:27,364
+Oh no! It is too messy to count!
+
+10
+00:00:29,900 --> 00:00:31,628
+Tally marks help us count.
+
+11
+00:00:32,300 --> 00:00:34,327
+We draw one line for each vote.
+
+12
+00:00:34,700 --> 00:00:36,151
+One, two, three, four.
+
+13
+00:00:38,900 --> 00:00:41,439
+The fifth line goes across the four lines.
+
+14
+00:00:42,567 --> 00:00:44,466
+Now we have a bundle of five.
+
+15
+00:00:45,067 --> 00:00:47,264
+A bundle means five. Five!
+
+16
+00:00:48,900 --> 00:00:51,268
+Here are the fruit votes in a tally table.
+
+17
+00:00:51,867 --> 00:00:54,811
+Mango has one bundle of five, and three more.
+
+18
+00:00:55,400 --> 00:00:58,749
+Five, six, seven, eight. Mango has eight votes!
+
+19
+00:01:00,900 --> 00:01:03,460
+Apple has one bundle. That is five.
+
+20
+00:01:04,033 --> 00:01:07,382
+Banana has one bundle and one more. That is six.
+
+21
+00:01:07,967 --> 00:01:10,420
+Grapes has three lines. That is three.
+
+22
+00:01:11,000 --> 00:01:14,520
+Count the bundles in fives, then add the extra lines.
+
+23
+00:01:15,400 --> 00:01:18,365
+A pictograph shows the same votes with pictures.
+
+24
+00:01:18,933 --> 00:01:21,216
+Here, one picture means one vote.
+
+25
+00:01:21,800 --> 00:01:24,467
+Mango has eight pictures. Eight votes!
+
+26
+00:01:26,400 --> 00:01:28,683
+What if there are lots and lots of votes?
+
+27
+00:01:29,500 --> 00:01:31,825
+We can make one picture mean two votes.
+
+28
+00:01:32,600 --> 00:01:34,712
+Then half a picture means one vote.
+
+29
+00:01:37,000 --> 00:01:40,307
+Mango has four pictures. Two, four, six, eight!
+
+30
+00:01:40,933 --> 00:01:44,176
+Apple has two and a half pictures. That is five.
+
+31
+00:01:44,667 --> 00:01:47,440
+Banana has three pictures. That is six.
+
+32
+00:01:47,933 --> 00:01:51,026
+Grapes has one and a half pictures. That is three.
+
+33
+00:01:51,800 --> 00:01:54,573
+A bar graph shows the same votes with bars.
+
+34
+00:01:55,600 --> 00:01:59,504
+We count up the side. Zero, one, two, all the way to eight.
+
+35
+00:02:00,800 --> 00:02:02,827
+The mango bar grows up to eight.
+
+36
+00:02:03,400 --> 00:02:05,405
+The apple bar grows to five.
+
+37
+00:02:06,000 --> 00:02:08,005
+The banana bar grows to six.
+
+38
+00:02:08,600 --> 00:02:10,520
+The grapes bar grows to three.
+
+39
+00:02:12,800 --> 00:02:14,443
+Which bar is the tallest?
+
+40
+00:02:15,033 --> 00:02:17,614
+Mango! Most children like mango best.
+
+41
+00:02:18,200 --> 00:02:21,869
+The shortest bar is grapes. Grapes got the fewest votes.
+
+42
+00:02:23,800 --> 00:02:26,552
+How many more children like mango than apple?
+
+43
+00:02:27,133 --> 00:02:29,117
+Eight take away five is three.
+
+44
+00:02:29,700 --> 00:02:31,620
+Three more children like mango!
+
+45
+00:02:33,300 --> 00:02:36,415
+A pie chart is a round chart cut into parts.
+
+46
+00:02:37,000 --> 00:02:40,392
+Here is a new question. How do four friends get to school?
+
+47
+00:02:40,967 --> 00:02:44,999
+Two friends walk. One comes by bus. One comes by car.
+
+48
+00:02:46,300 --> 00:02:50,503
+We cut the circle into four equal parts, one for each friend.
+
+49
+00:02:51,100 --> 00:02:55,623
+Two friends walk, so walking takes two parts. That is half the circle!
+
+50
+00:02:57,300 --> 00:03:00,073
+Bus takes one part. That is one quarter.
+
+51
+00:03:00,667 --> 00:03:03,654
+Car takes one part. That is one quarter too.
+
+52
+00:03:06,300 --> 00:03:08,604
+Look! The half is bigger than a quarter.
+
+53
+00:03:09,200 --> 00:03:11,269
+A bigger part means more friends.
+
+54
+00:03:11,867 --> 00:03:15,344
+More friends walk to school than go by bus or car.
+
+55
+00:03:16,800 --> 00:03:19,253
+Today we learned four ways to show data.
+
+56
+00:03:19,800 --> 00:03:23,107
+Tally marks. Pictograph. Bar graph. Pie chart.
+
+57
+00:03:23,600 --> 00:03:25,371
+They all show what we counted!
+
+58
+00:03:27,800 --> 00:03:29,912
+Hooray! Now you can count anything!
+
+59
+00:03:30,700 --> 00:03:32,087
+Bye bye, friends!
