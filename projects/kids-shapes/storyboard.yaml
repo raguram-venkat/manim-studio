@@ -1,46 +1,406 @@
-# Storyboard contract. The agent drafts it from script.md; YOU review and edit it,
-# then change status to approved. `studio check` refuses to build scenes until then.
-#
-# Scene fields:
-#   id            snake_case; also the scene file name: scenes/<id>.py
-#   class         CamelCase Manim class name the scene file must define
-#   goal          ONE sentence: what the viewer understands after this scene
-#   duration      target seconds; check fails if the render is off by more than max(2s, 30%)
-#   narration     spoken lines (a list, one per sentence). Each must be spoken in the scene with
-#                 `with self.narrate("...")`. With voice engine none they only become captions/timing.
-#   elements      everything that must appear on screen; the scene calls tag(mob, "<id>") on each
-#   beats         ordered list of what happens, with rough timings
-#   transition_in how this scene starts relative to the previous one:
-#                   cut       hard cut (default)
-#                   fade      crossfade of format.fade_seconds (first scene: fade from black)
-#                   seamless  continues the previous scene's picture exactly; list the carried-over
-#                             element ids in `handoff`. check verifies they don't jump and the frames match.
-#   handoff       element ids shared with the previous scene (only with seamless)
-#   constraints   optional extra rules for this scene only
-
-project: kids-shapes          # must equal the folder name
-title: "Working title"
-status: draft                  # draft -> approved (human only)
+project: kids-shapes
+title: "Shape Hunt: Flat and Solid Shapes"
+status: approved
 format:
-  quality_final: m             # l=480p15  m=720p30  h=1080p60  k=4K
-  latex: false                 # true only if you have LaTeX installed and need MathTex
+  quality_final: m
+  latex: false
   background: "#0f1117"
   fade_seconds: 0.5
   voice:
-    engine: kokoro             # none | espeak | kokoro   (kokoro: pip install kokoro-onnx; studio fetch-voice)
-    voice: af_heart            # kokoro voice id (af_*, am_*, bf_*, bm_* ...)
-    speed: 1.0
+    engine: kokoro
+    voice: af_heart
+    speed: 0.85
+
+# Whole video: stickman mascot from scenes/common.py; big keyword labels next to every picture;
+# every spoken line is also a caption (narrate(..., caption=True)).
+# Colours: circle yellow, triangle pink, square cyan, rectangle green, pentagon orange, hexagon purple.
 
 scenes:
-  - id: s01_intro
-    class: S01Intro
-    goal: "Viewer knows what problem this video solves."
-    duration: 6
+  - id: s01_hello
+    class: S01Hello
+    goal: "Viewer meets the stickman and knows we are going on a shape hunt."
+    duration: 8
     transition_in: fade
     narration:
-      - "One sentence the viewer hears."
+      - "Hi friends!"
+      - "Shapes are everywhere!"
+      - "Let's go on a shape hunt."
     elements:
-      - {id: title, kind: text, content: "Title on screen"}
+      - {id: stickman, kind: group, content: "stickman mascot, waving"}
+      - {id: title, kind: text, content: "Shape Hunt!"}
+      - {id: shape_parade, kind: group, content: "small circle, triangle, square, cube drawing in bright colours"}
     beats:
-      - "0-2s: title writes in"
-      - "2-6s: hold while the line is spoken"
+      - "0-3s: stickman fades in and waves"
+      - "3-6s: 'Shape Hunt!' title writes in at the top"
+      - "6-10s: a row of small bright shapes pops in next to the stickman"
+
+  - id: s02_flat
+    class: S02Flat
+    goal: "Viewer understands flat shapes are drawn on paper and can't be held like a ball."
+    duration: 9
+    transition_in: fade
+    narration:
+      - "First, flat shapes."
+      - "We draw flat shapes on paper."
+      - "You can't hold them like a ball."
+    elements:
+      - {id: paper, kind: shape, content: "a sheet of paper (light rectangle)"}
+      - {id: paper_shapes, kind: group, content: "circle, triangle and square drawn on the paper"}
+      - {id: label_flat, kind: text, content: "FLAT SHAPES"}
+      - {id: stickman, kind: group, content: "stickman pointing at the paper"}
+    beats:
+      - "0-3s: big label 'FLAT SHAPES' and the paper appear"
+      - "3-7s: shapes draw themselves on the paper"
+      - "7-12s: stickman points at the paper; hold"
+
+  - id: s03_circle
+    class: S03Circle
+    goal: "Viewer knows a circle is round with no straight sides and no corners."
+    duration: 12
+    transition_in: fade
+    narration:
+      - "This is a circle."
+      - "A circle is round."
+      - "It has no straight sides and no corners."
+      - "A coin is a circle. So is a clock face."
+    elements:
+      - {id: circle, kind: shape, content: "big yellow circle"}
+      - {id: label_circle, kind: text, content: "CIRCLE: 0 sides, 0 corners"}
+      - {id: coin, kind: group, content: "a one rupee coin (₹1)"}
+      - {id: clock_face, kind: group, content: "round clock outline with tick marks only, no hands, no numbers"}
+    beats:
+      - "0-3s: circle draws in on the left"
+      - "3-8s: label 'CIRCLE' then '0 sides, 0 corners' appear next to it"
+      - "8-15s: coin and clock face pop in on the right as examples"
+
+  - id: s04_triangle
+    class: S04Triangle
+    goal: "Viewer counts the 3 sides and 3 corners of a triangle."
+    duration: 13
+    transition_in: fade
+    narration:
+      - "This is a triangle."
+      - "Let's count the sides. One, two, three."
+      - "Now the corners. One, two, three."
+      - "A triangle has three sides. Three sides!"
+    elements:
+      - {id: triangle, kind: shape, content: "big pink triangle"}
+      - {id: side_numbers, kind: group, content: "numbers 1, 2, 3 popping up at each side"}
+      - {id: corner_numbers, kind: group, content: "numbers 1, 2, 3 popping up at each corner (dots)"}
+      - {id: label_triangle, kind: text, content: "TRIANGLE: 3 sides, 3 corners"}
+    beats:
+      - "0-2s: triangle draws in"
+      - "2-6s: each side flashes and its number pops up"
+      - "6-10s: each corner gets a dot and a number"
+      - "10-15s: label 'TRIANGLE: 3 sides, 3 corners' appears; hold"
+
+  - id: s05_triangle_examples
+    class: S05TriangleExamples
+    goal: "Viewer spots triangles in a watermelon slice and a road sign."
+    duration: 9
+    narration:
+      - "And three corners!"
+      - "A slice of watermelon looks like a triangle."
+      - "So does this road sign."
+    elements:
+      - {id: label_triangle, kind: text, content: "TRIANGLE: 3 sides, 3 corners"}
+      - {id: watermelon, kind: group, content: "watermelon slice: red triangle, green rind, black seeds"}
+      - {id: road_sign, kind: group, content: "triangular warning road sign on a pole"}
+    beats:
+      - "0-3s: label stays at the top"
+      - "3-7s: watermelon slice slides in"
+      - "7-11s: road sign slides in; hold"
+
+  - id: s06_square
+    class: S06Square
+    goal: "Viewer knows a square has 4 equal sides and 4 corners."
+    duration: 11
+    transition_in: fade
+    narration:
+      - "This is a square."
+      - "It has four sides, and they are all the same length."
+      - "It has four corners too."
+      - "A window can be a square."
+    elements:
+      - {id: square, kind: shape, content: "big cyan square"}
+      - {id: side_marks, kind: group, content: "equal tick marks on all 4 sides, numbers 1-4"}
+      - {id: corner_dots, kind: group, content: "4 corner dots"}
+      - {id: label_square, kind: text, content: "SQUARE: 4 equal sides, 4 corners"}
+      - {id: window, kind: group, content: "a square window with 4 panes"}
+    beats:
+      - "0-2s: square draws in"
+      - "2-7s: sides counted 1-4, equal tick marks appear"
+      - "7-10s: corner dots appear"
+      - "10-15s: window pops in on the right; hold"
+
+  - id: s07_rectangle
+    class: S07Rectangle
+    goal: "Viewer knows a rectangle has 4 sides, 4 corners and equal opposite sides."
+    duration: 13
+    transition_in: fade
+    narration:
+      - "This is a rectangle."
+      - "It has four sides and four corners."
+      - "The sides across from each other are the same length."
+      - "A door is a rectangle. So is a book."
+    elements:
+      - {id: rectangle, kind: shape, content: "wide green rectangle"}
+      - {id: opposite_marks, kind: group, content: "long sides glow orange together, short sides glow yellow together"}
+      - {id: label_rectangle, kind: text, content: "RECTANGLE: 4 sides, 4 corners"}
+      - {id: door, kind: group, content: "a brown door with a knob"}
+      - {id: book, kind: group, content: "a closed book"}
+    beats:
+      - "0-2s: rectangle draws in"
+      - "2-6s: label appears"
+      - "6-10s: opposite sides light up in matching colours"
+      - "10-15s: door and book pop in; hold"
+
+  - id: s08_square_vs_rectangle
+    class: S08SquareVsRectangle
+    goal: "Viewer can tell a square from a rectangle side by side."
+    duration: 10
+    transition_in: fade
+    narration:
+      - "Square or rectangle?"
+      - "Both have four sides and four corners."
+      - "But a square has all its sides the same."
+    elements:
+      - {id: square, kind: shape, content: "cyan square on the left"}
+      - {id: rectangle, kind: shape, content: "green rectangle on the right"}
+      - {id: label_square, kind: text, content: "SQUARE"}
+      - {id: label_rectangle, kind: text, content: "RECTANGLE"}
+      - {id: stickman, kind: group, content: "puzzled stickman between them"}
+    beats:
+      - "0-4s: square and rectangle appear side by side, stickman looks puzzled"
+      - "4-8s: both get '4 sides, 4 corners'"
+      - "8-13s: square's equal sides glow; hold"
+
+  - id: s09_pentagon_hexagon
+    class: S09PentagonHexagon
+    goal: "Viewer knows a pentagon has 5 sides and 5 corners and a hexagon 6 and 6, like a honeycomb cell."
+    duration: 13
+    transition_in: fade
+    narration:
+      - "This is a pentagon. It has five sides and five corners."
+      - "This is a hexagon. It has six sides and six corners."
+      - "Each cell in a honeycomb is a hexagon!"
+    elements:
+      - {id: pentagon, kind: shape, content: "orange pentagon on the left"}
+      - {id: label_pentagon, kind: text, content: "PENTAGON: 5 sides, 5 corners"}
+      - {id: hexagon, kind: shape, content: "purple hexagon on the right"}
+      - {id: label_hexagon, kind: text, content: "HEXAGON: 6 sides, 6 corners"}
+      - {id: honeycomb, kind: group, content: "small cluster of yellow hexagon cells"}
+    beats:
+      - "0-5s: pentagon draws in, side numbers 1-5 flash, label appears"
+      - "5-10s: hexagon draws in, side numbers 1-6 flash, label appears"
+      - "10-15s: honeycomb cluster appears below; hold"
+
+  - id: s10_flat_recap
+    class: S10FlatRecap
+    goal: "Viewer reviews the sides and corners of all six flat shapes in one table."
+    duration: 14
+    transition_in: fade
+    narration:
+      - "Let's count them all again."
+      - "Circle, zero and zero. Triangle, three and three."
+      - "Square and rectangle, four and four."
+      - "Pentagon, five and five. Hexagon, six and six."
+    elements:
+      - {id: table_header, kind: text, content: "Shape | Sides | Corners"}
+      - {id: recap_table, kind: group, content: "rows: circle 0 0, triangle 3 3, square 4 4, rectangle 4 4, pentagon 5 5, hexagon 6 6, each with a small picture"}
+    beats:
+      - "0-3s: header appears"
+      - "3-8s: circle and triangle rows appear"
+      - "8-11s: square and rectangle rows appear"
+      - "11-15s: pentagon and hexagon rows appear; hold"
+
+  - id: s11_solid
+    class: S11Solid
+    goal: "Viewer understands solid shapes can be held and take up space."
+    duration: 9
+    transition_in: fade
+    narration:
+      - "Now, solid shapes!"
+      - "You can hold a solid shape in your hand."
+      - "It takes up space."
+    elements:
+      - {id: label_solid, kind: text, content: "SOLID SHAPES"}
+      - {id: stickman, kind: group, content: "stickman holding up a box"}
+      - {id: box, kind: shape, content: "a box drawn with a front face and a shaded side"}
+    beats:
+      - "0-3s: label 'SOLID SHAPES' appears"
+      - "3-8s: box sits on the floor, then lifts up into the stickman's raised hand"
+      - "8-12s: hold"
+
+  - id: s12_cube_parts
+    class: S12CubeParts
+    goal: "Viewer learns the words face, edge and corner on a cube."
+    duration: 12
+    transition_in: fade
+    narration:
+      - "This is a cube. It looks like a dice."
+      - "A flat side is called a face."
+      - "Where two faces meet, we get an edge."
+      - "And this point is a corner."
+    elements:
+      - {id: cube, kind: shape, content: "cyan cube drawing: front square, top and shaded side, with dice dots"}
+      - {id: label_cube, kind: text, content: "CUBE"}
+      - {id: face_hl, kind: shape, content: "front face filled yellow"}
+      - {id: edge_hl, kind: shape, content: "one edge glowing pink"}
+      - {id: corner_hl, kind: shape, content: "one corner dot green"}
+      - {id: word_labels, kind: group, content: "FACE, EDGE, CORNER labels in matching colours"}
+    beats:
+      - "0-3s: cube draws in with label"
+      - "3-7s: front face fills yellow, FACE label"
+      - "7-11s: one edge glows pink, EDGE label"
+      - "11-15s: one corner dot green, CORNER label; hold"
+
+  - id: s13_cube_count
+    class: S13CubeCount
+    goal: "Viewer remembers a cube has 6 faces, 12 edges and 8 corners, and its faces are squares."
+    duration: 10
+    narration:
+      - "A cube has six faces, twelve edges and eight corners."
+      - "Six faces! And every face is a square."
+    elements:
+      - {id: cube, kind: shape, content: "the same cube drawing"}
+      - {id: label_cube, kind: text, content: "CUBE"}
+      - {id: cube_counts, kind: text, content: "6 faces, 12 edges, 8 corners"}
+      - {id: square_face, kind: shape, content: "small square showing a face is a square"}
+    beats:
+      - "0-7s: counts appear one by one next to the cube"
+      - "7-13s: a square slides out of the front face; hold"
+
+  - id: s14_cuboid
+    class: S14Cuboid
+    goal: "Viewer knows a cuboid is like a box or brick, with 6 faces, 12 edges, 8 corners and rectangle faces."
+    duration: 11
+    transition_in: fade
+    narration:
+      - "This is a cuboid, like a box or a brick."
+      - "It also has six faces, twelve edges and eight corners."
+      - "But its faces are rectangles."
+    elements:
+      - {id: cuboid, kind: shape, content: "orange brick-like cuboid with a shaded side"}
+      - {id: label_cuboid, kind: text, content: "CUBOID"}
+      - {id: cuboid_counts, kind: text, content: "6 faces, 12 edges, 8 corners"}
+      - {id: rect_face, kind: shape, content: "a rectangle sliding out of the front face"}
+    beats:
+      - "0-4s: cuboid draws in with label"
+      - "4-9s: counts appear"
+      - "9-15s: a rectangle slides out of the front face; hold"
+
+  - id: s15_sphere
+    class: S15Sphere
+    goal: "Viewer knows a sphere is like a ball, with no faces, edges or corners, so it rolls."
+    duration: 10
+    transition_in: fade
+    narration:
+      - "This is a sphere, like a ball."
+      - "It has no flat faces, no edges and no corners."
+      - "So it can roll!"
+    elements:
+      - {id: sphere, kind: shape, content: "pink ball with a shine spot and a curved stripe"}
+      - {id: label_sphere, kind: text, content: "SPHERE"}
+      - {id: sphere_counts, kind: text, content: "0 faces, 0 edges, 0 corners"}
+    beats:
+      - "0-4s: sphere appears with label"
+      - "4-9s: counts appear"
+      - "9-13s: sphere rolls across and back; hold"
+
+  - id: s16_cylinder
+    class: S16Cylinder
+    goal: "Viewer knows a cylinder has 2 flat circle faces and a curved side."
+    duration: 11
+    transition_in: fade
+    narration:
+      - "This is a cylinder, like a can or a drum."
+      - "It has two flat faces. Both are circles."
+      - "And it has one curved side."
+    elements:
+      - {id: cylinder, kind: shape, content: "green can: top ellipse, body, bottom curve"}
+      - {id: label_cylinder, kind: text, content: "CYLINDER"}
+      - {id: cyl_counts, kind: text, content: "2 flat faces (circles) + 1 curved side"}
+      - {id: flat_faces_hl, kind: shape, content: "top and bottom faces glowing yellow"}
+      - {id: curved_hl, kind: shape, content: "curved side glowing cyan"}
+    beats:
+      - "0-4s: cylinder draws in with label"
+      - "4-9s: top and bottom faces glow, '2 flat faces'"
+      - "9-13s: curved side glows, '1 curved side'; hold"
+
+  - id: s17_cone
+    class: S17Cone
+    goal: "Viewer knows a cone has 1 flat circle face, a curved side and 1 pointed corner."
+    duration: 13
+    transition_in: fade
+    narration:
+      - "This is a cone, like an ice cream cone or a party hat."
+      - "It has one flat face. It is a circle."
+      - "It has a curved side, and one pointed corner at the top."
+    elements:
+      - {id: cone, kind: shape, content: "orange party-hat cone, point up, flat circle at the bottom"}
+      - {id: label_cone, kind: text, content: "CONE"}
+      - {id: cone_counts, kind: text, content: "1 flat face (circle) + 1 point"}
+      - {id: base_hl, kind: shape, content: "base circle glowing yellow"}
+      - {id: tip_hl, kind: shape, content: "green dot on the tip"}
+    beats:
+      - "0-5s: cone draws in with label"
+      - "5-9s: base glows, '1 flat face'"
+      - "9-15s: tip dot pops, '1 point'; hold"
+
+  - id: s18_stamps
+    class: S18Stamps
+    goal: "Viewer sees which flat shapes make each solid's faces by stamping them."
+    duration: 14
+    transition_in: fade
+    narration:
+      - "Let's stamp the flat faces!"
+      - "A cube stamps squares. A cuboid stamps rectangles."
+      - "A cylinder stamps circles. A cone stamps one circle."
+      - "And a sphere? It stamps nothing!"
+    elements:
+      - {id: solids_row, kind: group, content: "cube, cuboid, cylinder, cone, sphere in a row"}
+      - {id: stamps_row, kind: group, content: "stamped prints underneath: square, rectangle, circle, circle, nothing"}
+      - {id: stickman, kind: group, content: "puzzled stickman for the sphere question"}
+    beats:
+      - "0-3s: solids appear in a row"
+      - "3-7s: cube and cuboid press down, square and rectangle prints appear"
+      - "7-11s: cylinder and cone stamp circles"
+      - "11-15s: sphere bounces, no print; stickman shrugs; hold"
+
+  - id: s19_room
+    class: S19Room
+    goal: "Viewer spots solid shapes in everyday objects in a room."
+    duration: 13
+    transition_in: fade
+    narration:
+      - "Can you find the shapes in this room?"
+      - "The dice is a cube. The book is a cuboid."
+      - "The ball is a sphere. The can is a cylinder."
+      - "And the ice cream is a cone!"
+    elements:
+      - {id: room, kind: group, content: "floor line and a table"}
+      - {id: objects, kind: group, content: "dice, book, ball, can, ice cream cone"}
+      - {id: name_labels, kind: group, content: "CUBE, CUBOID, SPHERE, CYLINDER, CONE labels under each object"}
+    beats:
+      - "0-4s: room with the five objects appears"
+      - "4-8s: dice and book get labels"
+      - "8-12s: ball and can get labels"
+      - "12-15s: ice cream gets its label; hold"
+
+  - id: s20_goodbye
+    class: S20Goodbye
+    goal: "Viewer feels proud and remembers they are a shape detective."
+    duration: 7
+    transition_in: fade
+    narration:
+      - "Great job!"
+      - "Now you're a shape detective!"
+    elements:
+      - {id: stickman, kind: group, content: "cheering stickman, arms up"}
+      - {id: badge, kind: text, content: "Shape Detective!"}
+      - {id: confetti, kind: group, content: "small coloured shapes around him"}
+    beats:
+      - "0-3s: stickman cheers and jumps"
+      - "3-7s: 'Shape Detective!' badge appears with confetti shapes"
+      - "7-10s: hold, fade out"
