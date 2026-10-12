@@ -45,7 +45,7 @@ studio doctor                    # every line should say ok
 | 3 | you | read `storyboard.yaml`, edit, set `status: approved`, `studio validate <slug>` | the plan is locked |
 | 4 | agent | `/clear` → `/build-scenes <slug>` (runs on sonnet by itself) | `scenes/*.py`, each passing `studio check` |
 | 5 | agent | `/ship <slug>` | `projects/<slug>/out/<slug>.mp4` + `.srt` + review page |
-| 6 | you | `studio review <slug> --serve`: watch, mark in/out (`I`/`O`), loop the range, write the note (saved straight to `review.yaml`), sign off good scenes | feedback |
+| 6 | you | `studio review <slug> --serve`: watch, mark in/out (`I`/`O`), loop the range, write the note (saved straight to `review.yaml`), sign off good scenes ([page tour](REVIEW_TOUR.md)) | feedback |
 | 7 | agent | `/revise <slug>` then `/ship <slug>` | only the changed scenes re-render |
 | 8 | you | `git add projects/<slug> && git commit -m "<slug>" && git push` | saved |
 
