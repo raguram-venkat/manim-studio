@@ -27,7 +27,7 @@ format:
   background: "#0f1117"
   fade_seconds: 0.5
   voice:
-    engine: none               # none | espeak | kokoro   (kokoro: pip install kokoro-onnx; studio fetch-voice)
+    engine: kokoro             # none | espeak | kokoro   (kokoro: pip install kokoro-onnx; studio fetch-voice)
     voice: af_heart            # kokoro voice id (af_*, am_*, bf_*, bm_* ...)
     speed: 1.0
 

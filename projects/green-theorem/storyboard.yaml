@@ -1,0 +1,613 @@
+project: green-theorem
+title: "Green's Theorem: why it works"
+status: approved
+format:
+  quality_final: h
+  latex: true
+  background: "#0f1117"
+  fade_seconds: 0.5
+  voice:
+    engine: kokoro
+    voice: af_heart
+    speed: 1.0
+
+# Color rule for the whole video: THEME["accent"] (blue) = boundary / circulation side,
+# THEME["accent2"] (orange) = inside / spin side. THEME["good"] / THEME["bad"] = helping / hurting push.
+
+scenes:
+  # ---------------------------------------------------------------- Part 1: hook
+  - id: s01_hook
+    class: S01Hook
+    goal: "Viewer recognizes the Green's theorem formula and knows the video will explain why it holds."
+    duration: 8
+    transition_in: fade
+    narration:
+      - "You've probably seen this formula."
+      - "Today we'll see why it's true, and then use it on a real problem."
+    elements:
+      - {id: title, kind: text, content: "Green's Theorem: why it works"}
+      - {id: formula, kind: math, content: '\oint_C P\,dx + Q\,dy = \iint_D \left( \frac{\partial Q}{\partial x} - \frac{\partial P}{\partial y} \right) dA', notes: "white for now; split into lhs / rhs submobjects so s02 can color them"}
+    beats:
+      - "0-2s: title writes in at the top"
+      - "2-4s: formula writes in, centered"
+      - "4-8s: hold while the second line is spoken"
+
+  - id: s02_two_sides
+    class: S02TwoSides
+    goal: "Viewer links blue to the boundary side and orange to the inside side for the rest of the video."
+    duration: 8
+    transition_in: seamless
+    handoff: [title, formula]
+    narration:
+      - "The left side lives on the boundary curve."
+      - "The right side lives everywhere inside the region."
+    elements:
+      - {id: title, kind: text, content: "Green's Theorem: why it works"}
+      - {id: formula, kind: math, content: "same formula as s01"}
+      - {id: lhs_label, kind: text, content: "boundary", notes: "blue, under the left side"}
+      - {id: rhs_label, kind: text, content: "inside", notes: "orange, under the right side"}
+    beats:
+      - "0-4s: left side turns blue, 'boundary' fades in under it"
+      - "4-7s: right side turns orange, 'inside' fades in under it"
+      - "7-8s: hold"
+
+  # ---------------------------------------------------------------- Part 2: left side = circulation
+  - id: s03_field
+    class: S03Field
+    goal: "Viewer sees a swirling vector field, a counterclockwise closed curve C and its region D."
+    duration: 12
+    transition_in: fade
+    narration:
+      - "Here is a vector field that swirls gently counterclockwise."
+      - "Now draw a closed curve C, and travel around it counterclockwise. The region inside is D."
+    elements:
+      - {id: field, kind: other, content: "ArrowVectorField of F = (x - y, x + y)", notes: "short arrows on a grid, scaled down so they never overlap"}
+      - {id: curve_c, kind: shape, content: "smooth closed blob, blue, 2-3 arrowheads pointing counterclockwise"}
+      - {id: region_d, kind: shape, content: "interior of the blob, lightly shaded"}
+      - {id: label_c, kind: math, content: 'C', notes: "blue, next to the curve"}
+      - {id: label_d, kind: math, content: 'D', notes: "inside the region"}
+    beats:
+      - "0-5s: field arrows grow in from the center outwards"
+      - "5-9s: curve C draws counterclockwise, arrowheads appear, label C"
+      - "9-12s: region D shades in, label D"
+
+  - id: s04_circulation
+    class: S04Circulation
+    goal: "Viewer understands the line integral as the total push of the field along C: the circulation."
+    duration: 16
+    transition_in: seamless
+    handoff: [field, curve_c, region_d, label_c, label_d]
+    narration:
+      - "As we walk around C, the field sometimes pushes us along, and sometimes against us."
+      - "The line integral of P d x plus Q d y adds up all of that push, all the way around."
+      - "This total is called the circulation around C."
+    elements:
+      - {id: field, kind: other, content: "same as s03"}
+      - {id: curve_c, kind: shape, content: "same as s03"}
+      - {id: region_d, kind: shape, content: "same as s03"}
+      - {id: label_c, kind: math, content: 'C'}
+      - {id: label_d, kind: math, content: 'D'}
+      - {id: walker, kind: shape, content: "small dot moving around C counterclockwise"}
+      - {id: line_integral, kind: math, content: '\oint_C P\,dx + Q\,dy', notes: "blue, top-left corner"}
+      - {id: circulation_word, kind: text, content: "= circulation", notes: "blue, next to line_integral"}
+    beats:
+      - "0-6s: walker travels one lap; field arrows near it flash green where they point along the travel direction, red where against"
+      - "6-12s: line_integral writes in top-left in blue"
+      - "12-15s: '= circulation' appears beside it"
+      - "15-16s: walker, line_integral and circulation_word fade out so s05 starts from the plain field picture"
+
+  # ---------------------------------------------------------------- Part 3: right side = spin
+  - id: s05_paddle
+    class: S05Paddle
+    goal: "Viewer pictures the curl, partial Q partial x minus partial P partial y, as the spin per unit area at a point."
+    duration: 15
+    transition_in: seamless
+    handoff: [field, curve_c, region_d, label_c, label_d]
+    narration:
+      - "Now zoom in on one point inside D, and drop a tiny paddle wheel there."
+      - "The field spins it. Partial Q partial x minus partial P partial y measures how strongly, per unit area."
+      - "It's called the curl."
+    elements:
+      - {id: field, kind: other, content: "same as s03"}
+      - {id: curve_c, kind: shape, content: "same as s03"}
+      - {id: region_d, kind: shape, content: "same as s03"}
+      - {id: label_c, kind: math, content: 'C'}
+      - {id: label_d, kind: math, content: 'D'}
+      - {id: wheel_a, kind: shape, content: "small 4-blade paddle wheel inside D, rotating counterclockwise"}
+      - {id: curl_expr, kind: math, content: '\frac{\partial Q}{\partial x} - \frac{\partial P}{\partial y}', notes: "orange, beside the wheel"}
+      - {id: curl_word, kind: text, content: "spin per unit area (curl)", notes: "orange, under curl_expr"}
+    beats:
+      - "0-4s: focus ring / zoom on a point inside D, wheel_a drops in"
+      - "4-10s: wheel_a rotates steadily; curl_expr writes in orange beside it"
+      - "10-15s: 'spin per unit area (curl)' appears under it; wheel keeps turning"
+    constraints:
+      - "Zoom with a scale of the whole picture or a highlight circle, not a camera move, so the frame stays comparable for seamless checks."
+
+  - id: s06_spin_varies
+    class: S06SpinVaries
+    goal: "Viewer sees that the spin varies from point to point and that the right side adds it up over all of D."
+    duration: 9
+    transition_in: seamless
+    handoff: [field, curve_c, region_d, label_c, label_d, wheel_a, curl_expr, curl_word]
+    narration:
+      - "The spin can change from place to place."
+      - "So the right side adds up the spin at every point inside D."
+    elements:
+      - {id: field, kind: other, content: "same as s03"}
+      - {id: curve_c, kind: shape, content: "same as s03"}
+      - {id: region_d, kind: shape, content: "same as s03"}
+      - {id: label_c, kind: math, content: 'C'}
+      - {id: label_d, kind: math, content: 'D'}
+      - {id: wheel_a, kind: shape, content: "same as s05"}
+      - {id: curl_expr, kind: math, content: "same as s05"}
+      - {id: curl_word, kind: text, content: "same as s05"}
+      - {id: wheel_b, kind: shape, content: "second paddle wheel, spinning faster"}
+      - {id: wheel_c, kind: shape, content: "third paddle wheel, spinning slower"}
+      - {id: double_integral, kind: math, content: '\iint_D \left( \frac{\partial Q}{\partial x} - \frac{\partial P}{\partial y} \right) dA', notes: "orange, replaces curl_expr"}
+    beats:
+      - "0-4s: wheel_b and wheel_c drop in at other points, the three wheels spin at visibly different speeds"
+      - "4-8s: region D pulses orange; curl_expr transforms into double_integral"
+      - "8-9s: hold"
+    constraints:
+      - "The example field (x - y, x + y) has the SAME curl (2) everywhere, so different wheel speeds are illustrative only; do not claim this field's spin varies on screen."
+
+  - id: s07_question
+    class: S07Question
+    goal: "Viewer holds the central question: why does total spin inside equal circulation around the edge?"
+    duration: 6
+    transition_in: fade
+    narration:
+      - "Why should the total spin inside equal the push around the edge?"
+    elements:
+      - {id: formula, kind: math, content: "the full theorem, left side blue, right side orange"}
+      - {id: question, kind: text, content: "Why should the total spin inside equal the push around the edge?"}
+    beats:
+      - "0-2s: colored formula appears centered"
+      - "2-5s: question fades in under it; a '?' style pulse on the equals sign"
+      - "5-6s: hold"
+
+  # ---------------------------------------------------------------- Part 4: one tiny square (Parts 4-6 one continuous picture)
+  - id: s08_tiny_square
+    class: S08TinySquare
+    goal: "Viewer sees one tiny square with sides delta x and delta y, traversed counterclockwise."
+    duration: 12
+    transition_in: fade
+    narration:
+      - "Take one tiny square, delta x wide and delta y tall, with its lower left corner at x comma y."
+      - "We go around it counterclockwise: bottom, right, top, left."
+    elements:
+      - {id: square, kind: shape, content: "large square drawn on the left half (it stands for a tiny one), blue edges with counterclockwise arrowheads"}
+      - {id: corner_label, kind: math, content: '(x, y)', notes: "at the lower-left corner"}
+      - {id: dx_label, kind: math, content: '\Delta x', notes: "under the bottom edge"}
+      - {id: dy_label, kind: math, content: '\Delta y', notes: "left of the left edge"}
+      - {id: edge_names, kind: group, content: ["bottom", "right", "top", "left"], notes: "small text next to each edge"}
+    beats:
+      - "0-4s: square draws in, corner_label, dx_label, dy_label appear"
+      - "4-7s: counterclockwise arrowheads appear on each edge"
+      - "7-12s: edge names light up in order bottom, right, top, left as they are spoken"
+    constraints:
+      - "Keep the square on the left half; the right half is reserved for the algebra in s09-s12."
+
+  - id: s09_four_edges
+    class: S09FourEdges
+    goal: "Viewer writes the square's circulation as four edge contributions, with minus signs on top and left."
+    duration: 15
+    transition_in: seamless
+    handoff: [square, corner_label, dx_label, dy_label, edge_names]
+    narration:
+      - "Along the bottom we pick up P times delta x. Up the right side, Q times delta y."
+      - "Along the top we travel left, so we subtract P times delta x. Down the left side, we subtract Q times delta y."
+    elements:
+      - {id: square, kind: shape, content: "same as s08"}
+      - {id: corner_label, kind: math, content: '(x, y)'}
+      - {id: dx_label, kind: math, content: '\Delta x'}
+      - {id: dy_label, kind: math, content: '\Delta y'}
+      - {id: edge_names, kind: group, content: ["bottom", "right", "top", "left"]}
+      - {id: term_bottom, kind: math, content: 'P(x, y)\,\Delta x'}
+      - {id: term_right, kind: math, content: 'Q(x + \Delta x, y)\,\Delta y'}
+      - {id: term_top, kind: math, content: '-\,P(x, y + \Delta y)\,\Delta x'}
+      - {id: term_left, kind: math, content: '-\,Q(x, y)\,\Delta y'}
+    beats:
+      - "0-4s: bottom edge glows, term_bottom appears on the right half"
+      - "4-7s: right edge glows, term_right appears below it"
+      - "7-11s: top edge glows, term_top appears, its minus sign flashes"
+      - "11-15s: left edge glows, term_left appears, its minus sign flashes"
+    constraints:
+      - "Stack the four terms vertically on the right half, one per line, each colored blue (boundary pieces)."
+
+  - id: s10_pair_q
+    class: S10PairQ
+    goal: "Viewer sees the right and left edges combine into partial Q partial x times delta x delta y."
+    duration: 13
+    transition_in: seamless
+    handoff: [square, corner_label, dx_label, dy_label, edge_names, term_bottom, term_right, term_top, term_left]
+    narration:
+      - "Pair the right side with the left. Q changes across the square by about partial Q partial x times delta x."
+      - "So this pair gives partial Q partial x, times delta x delta y."
+    elements:
+      - {id: square, kind: shape, content: "same as s08"}
+      - {id: corner_label, kind: math, content: '(x, y)'}
+      - {id: dx_label, kind: math, content: '\Delta x'}
+      - {id: dy_label, kind: math, content: '\Delta y'}
+      - {id: edge_names, kind: group, content: ["bottom", "right", "top", "left"]}
+      - {id: term_bottom, kind: math, content: 'P(x, y)\,\Delta x'}
+      - {id: term_right, kind: math, content: 'Q(x + \Delta x, y)\,\Delta y'}
+      - {id: term_top, kind: math, content: '-\,P(x, y + \Delta y)\,\Delta x'}
+      - {id: term_left, kind: math, content: '-\,Q(x, y)\,\Delta y'}
+      - {id: pair_q, kind: math, content: '\approx \frac{\partial Q}{\partial x}\,\Delta x\,\Delta y'}
+    beats:
+      - "0-6s: right and left edges + term_right and term_left highlight together"
+      - "6-13s: term_right and term_left merge (TransformMatchingTex or ReplacementTransform) into pair_q"
+
+  - id: s11_pair_p
+    class: S11PairP
+    goal: "Viewer sees the bottom and top edges combine into minus partial P partial y times delta x delta y."
+    duration: 15
+    transition_in: seamless
+    handoff: [square, corner_label, dx_label, dy_label, edge_names, term_bottom, term_top, pair_q]
+    narration:
+      - "Now pair the bottom with the top. Going up, P changes by about partial P partial y times delta y."
+      - "With the minus sign, this pair gives minus partial P partial y, times delta x delta y."
+    elements:
+      - {id: square, kind: shape, content: "same as s08"}
+      - {id: corner_label, kind: math, content: '(x, y)'}
+      - {id: dx_label, kind: math, content: '\Delta x'}
+      - {id: dy_label, kind: math, content: '\Delta y'}
+      - {id: edge_names, kind: group, content: ["bottom", "right", "top", "left"]}
+      - {id: term_bottom, kind: math, content: 'P(x, y)\,\Delta x'}
+      - {id: term_top, kind: math, content: '-\,P(x, y + \Delta y)\,\Delta x'}
+      - {id: pair_q, kind: math, content: '\approx \frac{\partial Q}{\partial x}\,\Delta x\,\Delta y'}
+      - {id: pair_p, kind: math, content: '\approx -\frac{\partial P}{\partial y}\,\Delta x\,\Delta y'}
+    beats:
+      - "0-8s: bottom and top edges + term_bottom and term_top highlight together"
+      - "8-15s: they merge into pair_p, placed under pair_q"
+
+  - id: s12_square_result
+    class: S12SquareResult
+    goal: "Viewer sees that circulation around a tiny square equals its spin times its area: Green's theorem for one square."
+    duration: 11
+    transition_in: seamless
+    handoff: [square, corner_label, dx_label, dy_label, edge_names, pair_q, pair_p]
+    narration:
+      - "For a tiny square, the circulation around the edge is exactly the spin inside times its area."
+      - "That's Green's theorem for one tiny square."
+    elements:
+      - {id: square, kind: shape, content: "same as s08"}
+      - {id: corner_label, kind: math, content: '(x, y)'}
+      - {id: dx_label, kind: math, content: '\Delta x'}
+      - {id: dy_label, kind: math, content: '\Delta y'}
+      - {id: edge_names, kind: group, content: ["bottom", "right", "top", "left"]}
+      - {id: pair_q, kind: math, content: '\approx \frac{\partial Q}{\partial x}\,\Delta x\,\Delta y'}
+      - {id: pair_p, kind: math, content: '\approx -\frac{\partial P}{\partial y}\,\Delta x\,\Delta y'}
+      - {id: square_result, kind: math, content: '\text{circulation} \approx \left( \frac{\partial Q}{\partial x} - \frac{\partial P}{\partial y} \right) \Delta A', notes: "'circulation' blue, the bracket orange"}
+    beats:
+      - "0-5s: pair_q and pair_p combine into square_result"
+      - "5-8s: square interior fills light orange, edges stay blue"
+      - "8-10s: hold"
+      - "10-11s: labels, edge names and square_result clear; only the square stays, so s13 can continue"
+
+  # ---------------------------------------------------------------- Part 5: two squares, shared edge cancels
+  - id: s13_two_squares
+    class: S13TwoSquares
+    goal: "Viewer sees two adjacent counterclockwise squares traverse their shared edge in opposite directions."
+    duration: 11
+    transition_in: seamless
+    handoff: [square]
+    narration:
+      - "Now put two tiny squares side by side, both going counterclockwise."
+      - "Along their shared edge, the left square goes up, and the right square goes down."
+    elements:
+      - {id: square, kind: shape, content: "same as s08; becomes the left square"}
+      - {id: square_right, kind: shape, content: "identical square attached on the right, counterclockwise arrowheads"}
+      - {id: shared_edge, kind: shape, content: "the common middle edge, highlighted"}
+      - {id: up_arrow, kind: shape, content: "arrow pointing up on the shared edge, left square's color"}
+      - {id: down_arrow, kind: shape, content: "arrow pointing down on the shared edge, right square's color"}
+    beats:
+      - "0-4s: square shrinks and shifts left; square_right appears next to it"
+      - "4-8s: shared_edge glows; up_arrow appears (left square), then down_arrow (right square)"
+      - "8-11s: hold"
+
+  - id: s14_shared_cancel
+    class: S14SharedCancel
+    goal: "Viewer sees the shared edge cancel, leaving circulation around the outer rectangle."
+    duration: 10
+    transition_in: seamless
+    handoff: [square, square_right, shared_edge, up_arrow, down_arrow]
+    narration:
+      - "The two contributions are equal and opposite, so they cancel."
+      - "What's left is the circulation around the outside of the combined rectangle."
+    elements:
+      - {id: square, kind: shape, content: "same as s13"}
+      - {id: square_right, kind: shape, content: "same as s13"}
+      - {id: shared_edge, kind: shape, content: "same as s13"}
+      - {id: up_arrow, kind: shape, content: "same as s13"}
+      - {id: down_arrow, kind: shape, content: "same as s13"}
+      - {id: outer_rect, kind: shape, content: "outer boundary of the two squares, blue, counterclockwise arrowheads"}
+    beats:
+      - "0-4s: up_arrow and down_arrow flash, then shared_edge and both arrows fade out"
+      - "4-9s: outer_rect traces counterclockwise around the combined rectangle"
+      - "9-10s: hold"
+
+  # ---------------------------------------------------------------- Part 6: tile the whole region
+  - id: s15_tile
+    class: S15Tile
+    goal: "Viewer sees region D tiled by squares whose inner edges all cancel, leaving only the outer edge near C."
+    duration: 14
+    transition_in: seamless
+    handoff: [outer_rect]
+    narration:
+      - "Now fill the whole region D with tiny squares, each one going counterclockwise."
+      - "Every inner edge is shared by two squares, so it cancels. Only the outer edge survives, hugging the curve C."
+    elements:
+      - {id: outer_rect, kind: shape, content: "same as s14; shrinks into one cell of the grid"}
+      - {id: region_d, kind: shape, content: "the blob region from s03, lightly shaded", notes: "same blob shape as s03 (put it in scenes/common.py)"}
+      - {id: curve_c, kind: shape, content: "the blob curve from s03, blue, faint"}
+      - {id: grid, kind: group, content: "squares covering D (about 8x8 across), each with a tiny counterclockwise arrow"}
+      - {id: outer_edge, kind: shape, content: "staircase boundary of the grid, blue"}
+    beats:
+      - "0-5s: outer_rect shrinks into place; region_d and curve_c fade in; grid fills D"
+      - "5-11s: all inner edges flash, then fade away together"
+      - "11-14s: outer_edge glows blue, hugging curve_c"
+
+  - id: s16_refine
+    class: S16Refine
+    goal: "Viewer sees the sum of spin times area become the double integral and the staircase edge become C as squares shrink."
+    duration: 15
+    transition_in: seamless
+    handoff: [region_d, curve_c, outer_edge]
+    narration:
+      - "On the left, the sum of spin times area over all the squares. On the right, the circulation around the outside."
+      - "As the squares shrink, the sum becomes the double integral over D, and the outer edge becomes the curve C."
+    elements:
+      - {id: region_d, kind: shape, content: "same as s15"}
+      - {id: curve_c, kind: shape, content: "same as s15"}
+      - {id: outer_edge, kind: shape, content: "same as s15; refines twice"}
+      - {id: sum_label, kind: text, content: "sum of (spin × area) over all squares", notes: "orange, left side of screen"}
+      - {id: circ_label, kind: text, content: "circulation around the outside", notes: "blue, right side of screen"}
+    beats:
+      - "0-6s: sum_label appears on the left, circ_label on the right; region in the middle (scale it down to make room)"
+      - "6-13s: grid refines twice (8 -> 16 -> 32 across); outer_edge staircase gets closer to curve_c each time"
+      - "13-15s: outer_edge merges into curve_c"
+    constraints:
+      - "Labels must fit with fit(); they sit beside the region, not over it."
+
+  - id: s17_whole_theorem
+    class: S17WholeTheorem
+    goal: "Viewer sees the full theorem return in its two colors as the limit of the tiny-squares picture."
+    duration: 6
+    transition_in: seamless
+    handoff: [region_d, curve_c, sum_label, circ_label]
+    narration:
+      - "That is the whole theorem."
+    elements:
+      - {id: region_d, kind: shape, content: "same as s16"}
+      - {id: curve_c, kind: shape, content: "same as s16"}
+      - {id: sum_label, kind: text, content: "same as s16"}
+      - {id: circ_label, kind: text, content: "same as s16"}
+      - {id: formula, kind: math, content: "the full theorem, left side blue, right side orange"}
+    beats:
+      - "0-3s: circ_label transforms into the blue left side, sum_label into the orange right side, forming the formula"
+      - "3-6s: region shrinks away; formula centered, hold"
+
+  # ---------------------------------------------------------------- Part 7: recipe
+  - id: s18_checklist_a
+    class: S18ChecklistA
+    goal: "Viewer learns the first two checklist steps: closed counterclockwise curve, read off P and Q."
+    duration: 14
+    transition_in: fade
+    narration:
+      - "Here is the recipe for exam problems."
+      - "One: check that C is closed and goes counterclockwise, with the region on your left."
+      - "Two: read off P, the thing next to d x, and Q, the thing next to d y."
+    elements:
+      - {id: checklist_title, kind: text, content: "The recipe"}
+      - {id: step1, kind: text, content: "1. Is C closed, and does it go counterclockwise (region on your left)?"}
+      - {id: step2, kind: text, content: "2. Read off P (the thing next to dx) and Q (the thing next to dy)."}
+    beats:
+      - "0-3s: checklist_title writes in at the top"
+      - "3-8s: step1 fades in"
+      - "8-14s: step2 fades in under it"
+    constraints:
+      - "Left-align the steps; wrap each with fit() so the longest line stays inside the frame."
+
+  - id: s19_checklist_b
+    class: S19ChecklistB
+    goal: "Viewer learns the last two checklist steps: compute the curl and integrate it over D."
+    duration: 9
+    transition_in: seamless
+    handoff: [checklist_title, step1, step2]
+    narration:
+      - "Three: compute partial Q partial x minus partial P partial y."
+      - "Four: integrate that over the region D."
+    elements:
+      - {id: checklist_title, kind: text, content: "The recipe"}
+      - {id: step1, kind: text, content: "1. Is C closed, and does it go counterclockwise (region on your left)?"}
+      - {id: step2, kind: text, content: "2. Read off P (the thing next to dx) and Q (the thing next to dy)."}
+      - {id: step3, kind: text, content: "3. Compute dQ/dx - dP/dy.", notes: "may render the derivative part as MathTex in orange"}
+      - {id: step4, kind: text, content: "4. Integrate that over the region D."}
+    beats:
+      - "0-4s: step3 fades in"
+      - "4-8s: step4 fades in"
+      - "8-9s: hold on the full checklist"
+
+  # ---------------------------------------------------------------- Part 8: worked example, Green's way
+  - id: s20_example_setup
+    class: S20ExampleSetup
+    goal: "Viewer reads the exam problem and confirms step one: C is closed and counterclockwise."
+    duration: 15
+    transition_in: fade
+    narration:
+      - "Let's try a real problem: the line integral of x minus y, d x, plus x plus y, d y, around the unit circle, counterclockwise."
+      - "Step one: the unit circle is closed and counterclockwise, so we're good."
+    elements:
+      - {id: problem, kind: math, content: '\oint_C (x - y)\,dx + (x + y)\,dy', notes: "blue, top of screen"}
+      - {id: problem_c, kind: text, content: "C = unit circle, counterclockwise"}
+      - {id: unit_circle, kind: shape, content: "circle of radius 1 unit (draw it about 1.6 units on screen) with counterclockwise arrowheads, blue, on the right half"}
+      - {id: check1, kind: text, content: "1. closed, counterclockwise ✓"}
+    beats:
+      - "0-6s: problem and problem_c write in at the top"
+      - "6-11s: unit_circle draws counterclockwise on the right"
+      - "11-15s: check1 appears on the left half"
+
+  - id: s21_example_curl
+    class: S21ExampleCurl
+    goal: "Viewer reads off P and Q and computes the curl: 1 - (-1) = 2."
+    duration: 15
+    transition_in: seamless
+    handoff: [problem, problem_c, unit_circle, check1]
+    narration:
+      - "Step two: P is x minus y, and Q is x plus y."
+      - "Step three: partial Q partial x is one, partial P partial y is minus one, so the spin is one minus minus one, which is two."
+    elements:
+      - {id: problem, kind: math, content: '\oint_C (x - y)\,dx + (x + y)\,dy'}
+      - {id: problem_c, kind: text, content: "C = unit circle, counterclockwise"}
+      - {id: unit_circle, kind: shape, content: "same as s20"}
+      - {id: check1, kind: text, content: "1. closed, counterclockwise ✓"}
+      - {id: step2_pq, kind: math, content: 'P = x - y, \quad Q = x + y'}
+      - {id: step3_curl, kind: math, content: '\frac{\partial Q}{\partial x} - \frac{\partial P}{\partial y} = 1 - (-1) = 2', notes: "orange"}
+    beats:
+      - "0-5s: 'x - y' and 'x + y' in problem highlight; step2_pq appears under check1"
+      - "5-15s: step3_curl writes in under step2_pq, piece by piece"
+
+  - id: s22_example_area
+    class: S22ExampleArea
+    goal: "Viewer sees constant spin 2 over the unit disk give 2 times the area, which is 2 pi."
+    duration: 11
+    transition_in: seamless
+    handoff: [problem, problem_c, unit_circle, check1, step2_pq, step3_curl]
+    narration:
+      - "Step four: the spin is two everywhere, so we just need two times the area of the disk."
+      - "The area is pi, so the answer is two pi."
+    elements:
+      - {id: problem, kind: math, content: '\oint_C (x - y)\,dx + (x + y)\,dy'}
+      - {id: problem_c, kind: text, content: "C = unit circle, counterclockwise"}
+      - {id: unit_circle, kind: shape, content: "same as s20"}
+      - {id: check1, kind: text, content: "1. closed, counterclockwise ✓"}
+      - {id: step2_pq, kind: math, content: 'P = x - y, \quad Q = x + y'}
+      - {id: step3_curl, kind: math, content: '\frac{\partial Q}{\partial x} - \frac{\partial P}{\partial y} = 1 - (-1) = 2'}
+      - {id: disk_fill, kind: shape, content: "the unit disk filling uniformly in orange (same shade everywhere = constant spin 2)"}
+      - {id: step4_area, kind: math, content: '\iint_D 2\,dA = 2 \cdot \pi = 2\pi', notes: "orange; 2pi boxed at the end"}
+    beats:
+      - "0-5s: disk_fill sweeps in uniformly inside unit_circle"
+      - "5-9s: step4_area writes in under step3_curl"
+      - "9-11s: box around 2pi, hold"
+    constraints:
+      - "Four lines of work on the left half: shrink check1 / step2_pq / step3_curl slightly if needed so everything stays above y = -2.6."
+
+  # ---------------------------------------------------------------- Part 9: check it directly
+  - id: s23_direct_param
+    class: S23DirectParam
+    goal: "Viewer sets up the direct computation with x = cos t, y = sin t."
+    duration: 14
+    transition_in: fade
+    narration:
+      - "Let's make sure, by doing the line integral the long way."
+      - "Let x be cos t and y be sin t, for t from zero to two pi."
+      - "Then d x is minus sin t d t, and d y is cos t d t."
+    elements:
+      - {id: direct_title, kind: text, content: "The long way", notes: "top of screen"}
+      - {id: param, kind: math, content: 'x = \cos t, \quad y = \sin t, \quad 0 \le t \le 2\pi'}
+      - {id: differentials, kind: math, content: 'dx = -\sin t\,dt, \quad dy = \cos t\,dt'}
+    beats:
+      - "0-4s: direct_title appears"
+      - "4-8s: param writes in"
+      - "8-14s: differentials write in under it"
+
+  - id: s24_direct_substitute
+    class: S24DirectSubstitute
+    goal: "Viewer follows the substitution, sees the sin t cos t terms cancel and sin squared plus cos squared become 1, giving 2 pi."
+    duration: 14
+    transition_in: seamless
+    handoff: [direct_title, param, differentials]
+    narration:
+      - "Substitute, and multiply it out."
+      - "The two sine cosine terms cancel, and sine squared plus cosine squared is one."
+      - "So we integrate one from zero to two pi, which gives two pi."
+    elements:
+      - {id: direct_title, kind: text, content: "The long way"}
+      - {id: param, kind: math, content: 'x = \cos t, \quad y = \sin t, \quad 0 \le t \le 2\pi'}
+      - {id: differentials, kind: math, content: 'dx = -\sin t\,dt, \quad dy = \cos t\,dt'}
+      - {id: substituted, kind: math, content: '(\cos t - \sin t)(-\sin t) + (\cos t + \sin t)(\cos t)'}
+      - {id: expanded, kind: math, content: '= -\sin t \cos t + \sin^2 t + \cos^2 t + \sin t \cos t', notes: "the two sin t cos t terms get struck out (Cross)"}
+      - {id: direct_result, kind: math, content: '\int_0^{2\pi} 1\,dt = 2\pi', notes: "blue; 2pi boxed"}
+    beats:
+      - "0-3s: param and differentials shrink up; substituted writes in"
+      - "3-7s: expanded writes in under it"
+      - "7-11s: the two sin t cos t terms are struck out; sin^2 t + cos^2 t brace-labeled '= 1'"
+      - "11-14s: direct_result writes in, 2pi boxed"
+    constraints:
+      - "At most one equation being worked on at a time: dim the previous line when the next one appears."
+
+  - id: s25_compare
+    class: S25Compare
+    goal: "Viewer sees both methods agree on 2 pi and why Green's way is shorter."
+    duration: 10
+    transition_in: fade
+    narration:
+      - "Both ways give two pi."
+      - "The double integral was one line; the direct way took a page. That is why Green's theorem is useful."
+    elements:
+      - {id: green_answer, kind: math, content: '2\pi', notes: "orange, left, small caption 'Green: 1 line'"}
+      - {id: direct_answer, kind: math, content: '2\pi', notes: "blue, right, small caption 'direct: a page'"}
+      - {id: equals_check, kind: text, content: "= ✓", notes: "between the two answers, THEME good color"}
+    beats:
+      - "0-4s: both answers slide in from the sides, equals_check pops in between"
+      - "4-10s: small captions 'Green: 1 line' and 'direct: a page' appear under each, hold"
+
+  # ---------------------------------------------------------------- Part 10: traps
+  - id: s26_trap_clockwise
+    class: S26TrapClockwise
+    goal: "Viewer knows a clockwise curve flips the sign of the answer."
+    duration: 9
+    transition_in: fade
+    narration:
+      - "Watch out for three traps."
+      - "First: if the curve goes clockwise, the answer flips sign. Here it would be minus two pi."
+    elements:
+      - {id: traps_title, kind: text, content: "Three traps"}
+      - {id: trap1, kind: text, content: "1. Clockwise curve: the answer flips sign."}
+      - {id: trap1_circle, kind: shape, content: "circle with arrowheads that reverse from counterclockwise to clockwise"}
+      - {id: trap1_answer, kind: math, content: '2\pi \;\to\; -2\pi'}
+    beats:
+      - "0-2s: traps_title appears"
+      - "2-6s: trap1 card appears with trap1_circle"
+      - "6-9s: circle's arrowheads reverse; trap1_answer shows 2pi turning into -2pi in red"
+
+  - id: s27_trap_closed_swap
+    class: S27TrapClosedSwap
+    goal: "Viewer knows to close an open curve first and never to swap P and Q."
+    duration: 14
+    transition_in: seamless
+    handoff: [traps_title, trap1]
+    narration:
+      - "Second: if the curve isn't closed, close it first, then subtract the piece you added."
+      - "Third: don't swap P and Q. It's partial Q partial x minus partial P partial y, in that order."
+    elements:
+      - {id: traps_title, kind: text, content: "Three traps"}
+      - {id: trap1, kind: text, content: "1. Clockwise curve: the answer flips sign."}
+      - {id: trap2, kind: text, content: "2. Curve not closed: Green's theorem does not apply directly. Close the curve first, then subtract the piece you added."}
+      - {id: trap3, kind: text, content: "3. Don't swap P and Q: it is dQ/dx minus dP/dy, in that order."}
+    beats:
+      - "0-7s: trap2 card fades in under trap1 (optionally a small open arc getting closed by a dashed segment)"
+      - "7-14s: trap3 card fades in under trap2"
+    constraints:
+      - "s26 must END with only traps_title and trap1 on screen (circle and answer faded out) so this scene continues seamlessly."
+      - "trap2 is long: wrap it to two lines and fit() it."
+
+  # ---------------------------------------------------------------- Part 11: recap
+  - id: s28_recap
+    class: S28Recap
+    goal: "Viewer leaves with one sentence: spin inside adds up to circulation around the edge."
+    duration: 12
+    transition_in: fade
+    narration:
+      - "So: chop the region into tiny squares."
+      - "The inner edges cancel, and only the boundary survives."
+      - "Spin inside adds up to circulation around the edge."
+    elements:
+      - {id: formula, kind: math, content: "the full theorem, left side blue, right side orange"}
+      - {id: tagline, kind: text, content: "Spin inside adds up to circulation around the edge."}
+    beats:
+      - "0-3s: formula fades in centered"
+      - "3-8s: hold while the first two lines are spoken (optional small tiled-square icon beside it)"
+      - "8-12s: tagline writes in under the formula, hold to the end"

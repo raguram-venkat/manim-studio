@@ -72,7 +72,7 @@ class SceneSpec:
 
 @dataclass
 class Voice:
-    engine: str = "none"
+    engine: str = "kokoro"
     voice: str = "af_heart"
     speed: float = 1.0
 
@@ -171,7 +171,7 @@ def load_storyboard(path: str | Path) -> Storyboard:
     if not isinstance(v, dict):
         errors.append("format.voice: must be a mapping like {engine: kokoro, voice: af_heart, speed: 1.0}")
         v = {}
-    voice = Voice(str(v.get("engine", "none")), str(v.get("voice", "af_heart")), float(v.get("speed", 1.0)))
+    voice = Voice(str(v.get("engine", "kokoro")), str(v.get("voice", "af_heart")), float(v.get("speed", 1.0)))
     if voice.engine not in VOICE_ENGINES:
         errors.append(f"format.voice.engine: must be one of {VOICE_ENGINES}")
     if not (0.5 <= voice.speed <= 2.0):
