@@ -18,8 +18,9 @@ Works with any agent harness: Claude Code (cloud or local), Claude Code pointed 
 or anything that reads `AGENTS.md`. All checks are plain Python, so a weaker model only has to write a file
 and fix what `studio` reports.
 
-Start here: `docs/SETUP.md` (local setup, cloud sessions, parallel runs, backend switching, review loop,
-continuity, narration).
+Start here: [`docs/QUICKSTART.md`](docs/QUICKSTART.md) (one video, step by step, incl. OpenRouter), then
+[`docs/PARALLEL.md`](docs/PARALLEL.md) (several at once in cloud sessions). Full reference: `docs/SETUP.md` (local
+setup, cloud sessions, parallel runs, backend switching, review loop, continuity, narration).
 
 ## Commands
 
