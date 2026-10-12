@@ -49,8 +49,9 @@ Revisions: paste notes into each `review.yaml`, commit, push, `scripts/fanout.sh
 
 ## Gotchas
 
-- Cloud sessions use the default folders. Locally you can still move work/out folders with `.env`, but keep
-  `STUDIO_PROJECTS_DIR` inside the repo: sessions only see committed `projects/`.
+- Cloud sessions use the default folders. Locally you can still move work/out folders with `.env`, but
+  `STUDIO_PROJECTS_DIR` must stay unset: sessions only see the repo's committed `projects/`, and `fanout.sh` refuses
+  otherwise.
 - **OpenRouter exported in your shell?** `fanout.sh` refuses. Run `ai-claude scripts/fanout.sh ...` instead.
 - `fanout.sh` also refuses uncommitted or unpushed changes, because sessions clone GitHub, not your disk.
 - Watch sessions at claude.ai/code or in the Claude app.

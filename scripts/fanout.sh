@@ -23,6 +23,13 @@ if [ -n "${ANTHROPIC_BASE_URL:-}" ]; then
   echo "ANTHROPIC_BASE_URL is set ($ANTHROPIC_BASE_URL). Cloud sessions need your claude.ai login; run via: ai-claude scripts/fanout.sh ..." >&2
   exit 1
 fi
+repo="$(git rev-parse --show-toplevel)"
+projects_dir="$(cd "$repo" && PYTHONPATH="$repo" python3 -c 'from studio.config import Config; print(Config().projects_dir)')"
+if [ "$projects_dir" != "$repo/projects" ]; then
+  echo "Projects folder is $projects_dir (from your .env / STUDIO_PROJECTS_DIR; see: studio config)." >&2
+  echo "Cloud sessions only see the repo's committed projects/. Unset STUDIO_PROJECTS_DIR for fan-out." >&2
+  exit 1
+fi
 if ! git diff --quiet || ! git diff --cached --quiet; then
   echo "Uncommitted changes. Commit and push first: cloud sessions clone the GitHub branch, not your disk." >&2
   exit 1
