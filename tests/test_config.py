@@ -45,7 +45,7 @@ def test_layers_global_repo_env_project_cli(home, monkeypatch):
 
     (home / "repo" / ".env").write_text("export STUDIO_OUT_DIR='~/videos'  # quoted, with export\nOTHER_TOOL=x\n")
     p = Config().project("demo")
-    assert p.out == Path("~/videos").expanduser().resolve() and p.video.name == "demo.mp4"
+    assert p.out == Path("~/videos").expanduser().resolve() / "demo" and p.video.name == "demo.mp4"
     assert Config().cache_dir == home / "g-cache"                       # untouched keys fall through
 
     monkeypatch.setenv("STUDIO_WORK_DIR", "env-work")

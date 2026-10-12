@@ -16,7 +16,8 @@
   studio stitch <slug>                  join scenes with transitions + audio -> <slug>.mp4 and .srt
   studio status <slug>                  per scene: written / checked / stale / rendered; open notes
   studio notes <slug>                   open review notes (what the agent should change)
-  studio review <slug>                  build review/index.html: videos, contact sheets, timelines, note form
+  studio review <slug> [--serve]        build review/index.html: videos, contact sheets, timelines, note form;
+                                        --serve: interactive review page (notes pinned to moments) on 127.0.0.1
 
 Every command prints short, actionable lines and exits non-zero on failure,
 so any agent harness can loop on it. Folder locations: .env.example (or `studio config`);
@@ -497,6 +498,8 @@ def cmd_render(args) -> int:
             print(f"FAIL {scene.id}: {report.get('error')}")
             failed += 1
             continue
+        if (final / f"{scene.id}.mp4").exists():  # kept for the review page's before/after view
+            shutil.copy(final / f"{scene.id}.mp4", final / f"{scene.id}.prev.mp4")
         shutil.copy(report["movie"], final / f"{scene.id}.mp4")
         meta = {"duration": report["duration"], "quality": q, "hashes": _hashes(sb, scene),
                 "narration": report.get("narration", [])}
@@ -514,6 +517,18 @@ def _ts(sec: float) -> str:
     m, ms = divmod(ms, 60_000)
     s, ms = divmod(ms, 1000)
     return f"{h:02d}:{m:02d}:{s:02d},{ms:03d}"
+
+
+def _write_timeline(sb: Storyboard, pl: stitch.Plan, probes: list[dict]) -> None:
+    """out/<slug>.timeline.json: where each scene sits in the full video (the review page maps times with it)."""
+    frames = [max(1, p.get("frames") or round(p["duration"] * pl.fps)) for p in probes]  # as stitch.plan counts them
+    entries, prev_end = [], None
+    for s, start, n in zip(sb.scenes, pl.starts, frames):
+        end = start + float(n / pl.fps)
+        fade_in = prev_end is not None and start < prev_end - 1e-6  # crossfades in: overlaps the previous scene
+        entries.append({"scene": s.id, "start": round(start, 3), "end": round(end, 3), "fade_in": fade_in})
+        prev_end = end
+    (_paths(sb).out / f"{sb.project}.timeline.json").write_text(json.dumps(entries, indent=2))
 
 
 def cmd_stitch(args) -> int:
@@ -549,8 +564,19 @@ def cmd_stitch(args) -> int:
             cues[k - 1] = (cues[k - 1][0], cues[k][0], cues[k - 1][2])
     srt = "\n".join(f"{k}\n{_ts(a)} --> {_ts(b)}\n{t}\n" for k, (a, b, t) in enumerate(cues, 1))
     _paths(sb).srt.write_text(srt)
+    _write_timeline(sb, pl, probes)
     print(f"DONE {_rel(target)} ({cur_len:.1f}s, {len(sb.scenes)} scenes) + {_rel(_paths(sb).srt)}")
     return 0
+
+
+def _signed_off(sb: Storyboard) -> set[str]:
+    from .notes import load as load_notes_file
+
+    path = sb.root / "review.yaml"
+    try:
+        return {str(s) for s in (load_notes_file(path)[1].get("signed_off") or [])} if path.exists() else set()
+    except Exception:  # an invalid file is reported by load_review below
+        return set()
 
 
 def cmd_status(args) -> int:
@@ -558,11 +584,12 @@ def cmd_status(args) -> int:
     print(f"{sb.title}  [{sb.status}]  voice={sb.voice.engine}")
     labels = {"missing": "no scene file", "unchecked": "written, not checked", "failed": "check FAILED",
               "stale": "CHANGED since last check", "passed": "check passed"}
+    signed = _signed_off(sb)
     for s in sb.scenes:
         st = _check_state(sb, s)
         fin = _final_state(sb, s)
         fin_txt = {"none": "", "stale": " | final outdated", "fresh": " | final ok"}[fin]
-        print(f"  {s.id:18s} {labels[st]}{fin_txt}")
+        print(f"  {s.id:18s} {labels[st]}{fin_txt}{' | signed off' if s.id in signed else ''}")
     try:
         notes = [n for n in load_review(sb.root, sb) if n.status == "open"]
     except StoryboardError:
@@ -570,6 +597,8 @@ def cmd_status(args) -> int:
         print("  review.yaml is invalid: studio validate", sb.project)
     if notes:
         print(f"  {len(notes)} open review note(s): studio notes {sb.project}")
+    print(f"  review: {len(signed & {s.id for s in sb.scenes})}/{len(sb.scenes)} scenes signed off "
+          f"(studio review {sb.project} --serve)")
     out = _paths(sb).video
     print(f"  video: {_rel(out) if out.exists() else 'not stitched yet'}")
     return 0
@@ -588,9 +617,13 @@ def cmd_notes(args) -> int:
     if not open_notes:
         print("no open notes")
         return 0
+    open_notes.sort(key=lambda n: n.priority != "must")  # must-fix first, then file order
     for n in open_notes:
         at = f" @ {n.at}" if n.at else ""
-        print(f"  [{n.index}] {n.scene}{at}: {n.note}")
+        anim = f" (anim {n.anim})" if n.anim else ""
+        tags = "".join(f" [{x}]" for x in (n.priority, n.type) if x)
+        frame = f"\n       frame: {_rel(_paths(sb).review / n.frame)}" if n.frame else ""
+        print(f"  [{n.id or n.index}] {n.scene}{at}{anim}{tags}: {n.note}{frame}")
     print(f"After applying a note: set its status: done and add a one-line reply: in {_rel(sb.root / 'review.yaml')}")
     return 0
 
@@ -623,6 +656,10 @@ function copyNotes(){out.select();navigator.clipboard&&navigator.clipboard.write
 
 def cmd_review(args) -> int:
     sb = _load(args.slug)
+    if getattr(args, "serve", False):
+        from .review_server import serve
+
+        return serve(sb, _paths(sb), args.port, open_browser=not args.no_open)
     rdir = _paths(sb).review
     rdir.mkdir(parents=True, exist_ok=True)
     try:
@@ -697,10 +734,15 @@ def main(argv=None) -> int:
     sub.add_parser("fetch-voice").set_defaults(fn=cmd_fetch_voice)
     p = sub.add_parser("config"); p.add_argument("slug", nargs="?"); p.set_defaults(fn=cmd_config)
     for name, fn in (("new", cmd_new), ("validate", cmd_validate), ("status", cmd_status),
-                     ("notes", cmd_notes), ("review", cmd_review)):
+                     ("notes", cmd_notes)):
         p = sub.add_parser(name)
         p.add_argument("slug")
         p.set_defaults(fn=fn)
+    p = sub.add_parser("review"); p.add_argument("slug")
+    p.add_argument("--serve", action="store_true", help="interactive review page on a local server (127.0.0.1)")
+    p.add_argument("--port", type=int, default=8765, help="port for --serve (default 8765; 0 = any free port)")
+    p.add_argument("--no-open", action="store_true", help="with --serve: don't open a browser")
+    p.set_defaults(fn=cmd_review)
     p = sub.add_parser("stitch"); p.add_argument("slug")
     p.add_argument("--speed", choices=STITCH_SPEEDS, help="low | safe | auto | max (default: STUDIO_STITCH_SPEED or auto); "
                    "same output at every level, only the time and machine load change")

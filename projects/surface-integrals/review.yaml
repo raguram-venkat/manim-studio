@@ -1,0 +1,72 @@
+# Review notes: what you want changed after watching a render.
+# Easiest: `studio review <slug> --serve` opens an interactive page that writes this file for you
+# (mark in/out, loop a range, attach a frame, accept or reopen replies). Then ask the agent: /revise <slug>
+# By hand works too:
+#
+#   scene     scene id (or "all")
+#   at        optional: scene-local seconds ("3.20-5.80s"), a beat ("beat 3"), or "anim 7" from `studio timeline`
+#   anim      optional, filled in by the review page: animation numbers the range covers ("7-9")
+#   type      optional: timing | visual | text | narration | layout | other
+#   priority  optional: must | nice
+#   frame     optional, set by the review page: frames/<id>.png (boxes: marked regions, 0..1 coordinates)
+#   note      the change, in plain words
+#   status    open -> done (agent, with a one-line reply) -> accepted (you) or wontfix
+#   id        set automatically on first save
+# signed_off: [scene ids you've approved] (written by the review page)
+signed_off:
+- s06_example_setup
+- s07_stretch_factor
+- s08_substitute
+- s09_compute
+- s10_area_check
+- s11_recap
+notes:
+- id: n_0001
+  scene: s01_hook
+  at: At 7s
+  note: I want there to be a small stickman in the top left to wave, like a easter egg. easy to miss, but is findable
+  status: accepted
+  reply: Added a tiny muted stick figure in the top-left corner that fades in at 7.0s and waves for about 1.5s (s01_hook, new element stickman).
+- id: n_0002
+  scene: s03_one_patch
+  at: At 5 s
+  type: narration
+  note: I want the audio to say "Raguram let's go" in this specific place and continue with the script as if nothing happened
+  status: done
+  reply: Added a spoken line "Raguram, let's go." at 4.9s in s03 between the two script lines; the script carries on unchanged and the scene is 1s longer (storyboard narration + duration updated).
+- id: n_0003
+  scene: s03_one_patch
+  at: 5.00s
+  anim: '6'
+  note: niadfoa
+  status: open
+  reply: ''
+- id: n_0004
+  scene: s03_one_patch
+  at: 6.00s
+  anim: '6'
+  note: daDNFOAI
+  status: open
+  reply: ''
+- id: n_0005
+  scene: s01_hook
+  at: 5.00-7.00s
+  anim: 3-4
+  frame: frames/n_0005.png
+  boxes:
+  - kind: rect
+    x0: 0.0971
+    y0: 0.3325
+    x1: 0.1187
+    y1: 0.219
+  note: Hello
+  status: open
+  reply: ''
+- id: n_0006
+  scene: s04_patch_area
+  at: 9.05s
+  anim: '6'
+  frame: frames/n_0006.png
+  note: hey
+  status: open
+  reply: ''

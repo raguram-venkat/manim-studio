@@ -1,0 +1,305 @@
+project: surface-integrals
+title: "Surface integrals: adding things up on a curved surface"
+status: approved                  # draft -> approved (human only)
+format:
+  quality_final: h
+  latex: true
+  background: "#0f1117"
+  fade_seconds: 0.5
+  voice:
+    engine: kokoro
+    voice: af_heart
+    speed: 1.0
+
+# Color rule for the whole video: THEME["accent"] (blue) = the flat (u, v) side: region D, du dv, the grid.
+# THEME["accent2"] (orange) = the curved side: the dome, its patches, dS and the stretch factor |r_u x r_v|.
+# THEME["good"] = final answers (pi, 2 pi).
+# No ThreeDScene and no camera moves: the dome is a flat 2D drawing (a half-ellipse outline with curved grid lines),
+# and every "zoom" is done by scaling mobjects, so seamless checks compare like with like.
+
+scenes:
+  # ---------------------------------------------------------------- Part 1: hook
+  - id: s01_hook
+    class: S01Hook
+    goal: "Viewer knows the video extends double integrals from flat regions to curved surfaces."
+    duration: 9
+    transition_in: fade
+    narration:
+      - "A double integral adds things up over a flat region."
+      - "Today we add things up over a curved surface."
+    elements:
+      - {id: title, kind: text, content: "Surface integrals: adding things up on a curved surface", notes: "fit() to frame width; two lines if needed"}
+      - {id: flat_icon, kind: shape, content: "small flat square region, blue, lightly shaded", notes: "lower left, under the title"}
+      - {id: dome_icon, kind: shape, content: "small dome outline, orange", notes: "lower right, under the title"}
+      - {id: stickman, kind: shape, content: "tiny stick figure in the top-left corner, muted, waving", notes: "easter egg: small and faint, easy to miss but findable; appears at about 7s"}
+    beats:
+      - "0-2s: title writes in at the top"
+      - "2-5s: flat_icon fades in on the left with the first line"
+      - "5-8s: dome_icon fades in on the right with the second line; hold"
+      - "7-9s: stickman fades in at the top-left corner and waves"
+
+  # ---------------------------------------------------------------- Part 2: flat to curved (s02-s05 one continuous picture)
+  - id: s02_flat_to_curved
+    class: S02FlatToCurved
+    goal: "Viewer sees that equal du dv squares in D become curved patches of different sizes on the dome."
+    duration: 17
+    transition_in: fade
+    narration:
+      - "On the left is a flat region D in the u v plane, cut into equal little squares."
+      - "The map r of u v wraps it onto a dome, turning each square into a curved patch."
+      - "But on the dome the patches aren't all the same size, so we can't just add up f times d u d v."
+    elements:
+      - {id: flat_grid, kind: shape, content: "region D as a 6 x 6 grid of equal squares, blue", notes: "left half; small labels u (under) and v (left side)"}
+      - {id: label_d, kind: math, content: 'D', notes: "blue, under flat_grid"}
+      - {id: dome, kind: shape, content: "upper hemisphere drawn as a 2D projection: half-ellipse outline plus base ellipse, orange", notes: "right half"}
+      - {id: dome_grid, kind: shape, content: "curved grid on the dome matching the 6 x 6 squares: latitude arcs and longitude curves", notes: "orange, thinner than the outline"}
+      - {id: map_arrow, kind: shape, content: "curved arrow from flat_grid to dome, labeled r(u, v)", notes: "label is MathTex r(u,v)"}
+      - {id: label_s, kind: math, content: 'S', notes: "orange, under the dome"}
+    beats:
+      - "0-5s: flat_grid draws in square by square, label_d appears"
+      - "5-11s: map_arrow grows left to right; dome and dome_grid draw in, label_s appears"
+      - "11-17s: two dome patches flash one after the other, a large one near the rim (front) and a small one near the top, to show the sizes differ"
+    constraints:
+      - "The two flashed patches must visibly differ in area on screen."
+      - "End with the plain picture (flat_grid, label_d, dome, dome_grid, map_arrow, label_s), no highlights, no caption."
+
+  - id: s03_one_patch
+    class: S03OnePatch
+    goal: "Viewer sees one tiny du by dv rectangle map to an almost-flat parallelogram patch on the dome."
+    duration: 13
+    transition_in: seamless
+    handoff: [flat_grid, label_d, dome, dome_grid, map_arrow, label_s]
+    narration:
+      - "Pick one tiny rectangle in D, d u wide and d v tall."
+      - "Raguram, let's go."
+      - "The map r sends it to a tiny patch on the dome. Up close, that patch is almost a flat parallelogram."
+    elements:
+      - {id: flat_grid, kind: shape, content: "same as s02"}
+      - {id: label_d, kind: math, content: 'D'}
+      - {id: dome, kind: shape, content: "same as s02"}
+      - {id: dome_grid, kind: shape, content: "same as s02"}
+      - {id: map_arrow, kind: shape, content: "same as s02"}
+      - {id: label_s, kind: math, content: 'S'}
+      - {id: cell, kind: shape, content: "one highlighted square of flat_grid, filled blue"}
+      - {id: patch, kind: shape, content: "the matching dome patch, filled orange"}
+      - {id: big_cell, kind: shape, content: "magnified copy of cell: a large blue rectangle", notes: "lower left, y between -2.4 and 0"}
+      - {id: du_label, kind: math, content: 'du', notes: "under big_cell"}
+      - {id: dv_label, kind: math, content: 'dv', notes: "left of big_cell"}
+      - {id: big_patch, kind: shape, content: "magnified patch drawn as a large orange parallelogram (slanted, not a rectangle)", notes: "lower right, same height band as big_cell"}
+      - {id: zoom_arrow, kind: shape, content: "arrow from big_cell to big_patch labeled r"}
+    beats:
+      - "0-3s: cell fills blue, patch fills orange; the whole top picture (grids, dome, map_arrow, labels) scales down to about 55% and moves up"
+      - "3-7s: cell grows out of the grid into big_cell (lower left); du_label and dv_label appear"
+      - "7-12s: zoom_arrow grows; patch grows out of the dome into big_patch (lower right); hold"
+    constraints:
+      - "Zoom by scaling copies of cell and patch (ReplacementTransform from a copy), never a camera move."
+      - "Keep the shrunken picture to the upper left and centre so the top right stays free for s04's formula."
+
+  - id: s04_patch_area
+    class: S04PatchArea
+    goal: "Viewer understands that the patch's area is the length of the cross product of its edges, giving dS = |r_u x r_v| du dv."
+    duration: 15
+    transition_in: seamless
+    handoff: [flat_grid, label_d, dome, dome_grid, map_arrow, label_s, cell, patch, big_cell, du_label, dv_label, big_patch, zoom_arrow]
+    narration:
+      - "Its two edges are r sub u times d u, and r sub v times d v."
+      - "A parallelogram's area is the length of the cross product of its edges."
+      - "So d S equals the length of r sub u cross r sub v, times d u d v."
+    elements:
+      - {id: flat_grid, kind: shape, content: "same as s03"}
+      - {id: label_d, kind: math, content: 'D'}
+      - {id: dome, kind: shape, content: "same as s03"}
+      - {id: dome_grid, kind: shape, content: "same as s03"}
+      - {id: map_arrow, kind: shape, content: "same as s03"}
+      - {id: label_s, kind: math, content: 'S'}
+      - {id: cell, kind: shape, content: "same as s03"}
+      - {id: patch, kind: shape, content: "same as s03"}
+      - {id: big_cell, kind: shape, content: "same as s03"}
+      - {id: du_label, kind: math, content: 'du'}
+      - {id: dv_label, kind: math, content: 'dv'}
+      - {id: big_patch, kind: shape, content: "same as s03"}
+      - {id: zoom_arrow, kind: shape, content: "same as s03"}
+      - {id: edge_u, kind: shape, content: "arrow along the bottom edge of big_patch, from its lower-left corner", notes: "white"}
+      - {id: edge_u_label, kind: math, content: '\mathbf{r}_u \, du', notes: "below edge_u"}
+      - {id: edge_v, kind: shape, content: "arrow along the left (slanted) edge of big_patch, from the same corner", notes: "white"}
+      - {id: edge_v_label, kind: math, content: '\mathbf{r}_v \, dv', notes: "left of edge_v"}
+      - {id: area_label, kind: math, content: '\text{area} = \left| \mathbf{r}_u\,du \times \mathbf{r}_v\,dv \right|', notes: "small, just above big_patch; fades when ds_formula arrives"}
+      - {id: ds_formula, kind: math, content: 'dS = \left| \mathbf{r}_u \times \mathbf{r}_v \right| \, du \, dv', notes: "exact LaTeX from the script; dS and the |...| part orange, du dv blue; top right of the frame"}
+    beats:
+      - "0-5s: edge_u grows with edge_u_label, then edge_v grows with edge_v_label"
+      - "5-9s: big_patch pulses orange; area_label writes in above it"
+      - "9-15s: area_label transforms into ds_formula, which moves to the top right; hold"
+    constraints:
+      - "Only one formula on screen at the end: area_label is gone, ds_formula stays."
+      - "End with exactly this picture and no caption, so s05 can continue seamlessly."
+
+  - id: s05_formula
+    class: S05Formula
+    goal: "Viewer reads the surface integral formula as: value of f, times the patch's area, added up over every patch."
+    duration: 15
+    transition_in: seamless
+    handoff: [flat_grid, label_d, dome, dome_grid, map_arrow, label_s, cell, patch, big_cell, du_label, dv_label, big_patch, zoom_arrow, edge_u, edge_u_label, edge_v, edge_v_label, ds_formula]
+    narration:
+      - "The surface integral of f d S is the double integral over D of f of r of u v, times the length of r sub u cross r sub v, d u d v."
+      - "Value of f, times the patch's area, added up over every patch."
+    elements:
+      - {id: flat_grid, kind: shape, content: "same as s04"}
+      - {id: label_d, kind: math, content: 'D'}
+      - {id: dome, kind: shape, content: "same as s04"}
+      - {id: dome_grid, kind: shape, content: "same as s04"}
+      - {id: map_arrow, kind: shape, content: "same as s04"}
+      - {id: label_s, kind: math, content: 'S'}
+      - {id: cell, kind: shape, content: "same as s04"}
+      - {id: patch, kind: shape, content: "same as s04"}
+      - {id: big_cell, kind: shape, content: "same as s04"}
+      - {id: du_label, kind: math, content: 'du'}
+      - {id: dv_label, kind: math, content: 'dv'}
+      - {id: big_patch, kind: shape, content: "same as s04"}
+      - {id: zoom_arrow, kind: shape, content: "same as s04"}
+      - {id: edge_u, kind: shape, content: "same as s04"}
+      - {id: edge_u_label, kind: math, content: '\mathbf{r}_u \, du'}
+      - {id: edge_v, kind: shape, content: "same as s04"}
+      - {id: edge_v_label, kind: math, content: '\mathbf{r}_v \, dv'}
+      - {id: ds_formula, kind: math, content: "same as s04"}
+      - {id: surface_formula, kind: math, content: '\iint_S f \, dS = \iint_D f(\mathbf{r}(u,v)) \, \left| \mathbf{r}_u \times \mathbf{r}_v \right| \, du \, dv', notes: "exact LaTeX from the script; split into parts lhs, iint_D, f_part, stretch_part so each can be underlined; fit() to frame width"}
+      - {id: brace_f, kind: text, content: "value of f", notes: "under f(r(u,v)), small"}
+      - {id: brace_area, kind: text, content: "patch area", notes: "orange, under |r_u x r_v| du dv, small"}
+      - {id: brace_sum, kind: text, content: "add up over D", notes: "blue, under the second iint, small"}
+    beats:
+      - "0-4s: the zoom picture (grids, dome, big_cell, big_patch, edges, arrows, labels) fades to about 30% opacity; ds_formula slides to center"
+      - "4-10s: ds_formula transforms into surface_formula (its |r_u x r_v| du dv part becomes the right end of the new formula); the rest writes in around it"
+      - "10-15s: brace_f, brace_area, brace_sum appear under their parts in turn as the last line is spoken; hold"
+    constraints:
+      - "Only one equation on screen at a time: ds_formula becomes part of surface_formula, it does not stay beside it."
+
+  # ---------------------------------------------------------------- Part 3: worked example (s06-s09 one continuous picture)
+  - id: s06_example_setup
+    class: S06ExampleSetup
+    goal: "Viewer knows the example problem and how the upper unit hemisphere is parametrized with angles phi and theta."
+    duration: 17
+    transition_in: fade
+    narration:
+      - "Let's try one: the surface integral of z over the upper unit hemisphere."
+      - "Use two angles: r of phi and theta is sine phi cosine theta, sine phi sine theta, cosine phi."
+      - "Phi runs from zero to pi over two, and theta from zero to two pi."
+    elements:
+      - {id: problem, kind: math, content: '\iint_S z \, dS', notes: "top left, with small text 'S = upper unit hemisphere' beside it"}
+      - {id: problem_text, kind: text, content: "S = upper unit hemisphere", notes: "orange S; right of problem"}
+      - {id: small_dome, kind: shape, content: "small dome drawing (same style as s02's dome, no grid) with a vertical z axis", notes: "right side, upper half"}
+      - {id: param, kind: math, content: '\mathbf{r}(\varphi, \theta) = (\sin\varphi\cos\theta,\ \sin\varphi\sin\theta,\ \cos\varphi)', notes: "left, under problem; split so the cos(phi) component can be copied in s08"}
+      - {id: ranges, kind: math, content: '0 \le \varphi \le \tfrac{\pi}{2}, \quad 0 \le \theta \le 2\pi', notes: "blue (it is the region D), under param"}
+    beats:
+      - "0-5s: problem and problem_text write in top left; small_dome fades in on the right"
+      - "5-12s: param writes in under the problem"
+      - "12-17s: ranges write in under param; hold"
+    constraints:
+      - "Keep everything above y = -0.5; s07 adds one line and s08 needs the lower band for the integral."
+
+  - id: s07_stretch_factor
+    class: S07StretchFactor
+    goal: "Viewer accepts that for this parametrization the stretch factor is sin phi."
+    duration: 6
+    transition_in: seamless
+    handoff: [problem, problem_text, small_dome, param, ranges]
+    narration:
+      - "Work out the cross product, and its length comes out to simply sine phi."
+    elements:
+      - {id: problem, kind: math, content: "same as s06"}
+      - {id: problem_text, kind: text, content: "same as s06"}
+      - {id: small_dome, kind: shape, content: "same as s06"}
+      - {id: param, kind: math, content: "same as s06"}
+      - {id: ranges, kind: math, content: "same as s06"}
+      - {id: stretch, kind: math, content: '\left| \mathbf{r}_\varphi \times \mathbf{r}_\theta \right| = \sin\varphi', notes: "orange, under ranges; split so sin(phi) can be copied in s08"}
+    beats:
+      - "0-4s: stretch writes in under ranges, its left side first, then '= sin phi'"
+      - "4-6s: sin phi gets a brief orange surrounding box, then the box fades; hold"
+    constraints:
+      - "No cross product algebra on screen: state the result only."
+      - "End with no box and no caption so s08 can continue seamlessly."
+
+  - id: s08_substitute
+    class: S08Substitute
+    goal: "Viewer sees z become cos phi and dS become sin phi d phi d theta, giving one plain double integral."
+    duration: 10
+    transition_in: seamless
+    handoff: [problem, problem_text, small_dome, param, ranges, stretch]
+    narration:
+      - "On the sphere, z is cosine phi, and d S is sine phi d phi d theta."
+      - "So we need the double integral of cosine phi times sine phi."
+    elements:
+      - {id: problem, kind: math, content: "same as s07"}
+      - {id: problem_text, kind: text, content: "same as s07"}
+      - {id: small_dome, kind: shape, content: "same as s07"}
+      - {id: param, kind: math, content: "same as s07"}
+      - {id: ranges, kind: math, content: "same as s07"}
+      - {id: stretch, kind: math, content: "same as s07"}
+      - {id: integral, kind: math, content: '\iint_S z \, dS = \int_0^{2\pi} \int_0^{\pi/2} \cos\varphi \, \sin\varphi \, d\varphi \, d\theta', notes: "centered at about y = -1.5; cos(phi) white, sin(phi) orange, limits blue"}
+    beats:
+      - "0-2s: small_dome fades out"
+      - "2-6s: a copy of cos(phi) flies from param's third component and a copy of sin(phi) flies from stretch into the integral, while the limits fly down from ranges"
+      - "6-10s: the rest of integral writes in around them; hold"
+    constraints:
+      - "End with exactly problem, problem_text, param, ranges, stretch and integral on screen, no caption."
+
+  - id: s09_compute
+    class: S09Compute
+    goal: "Viewer follows the two one-variable integrals, 2 pi and 1/2, to the answer pi."
+    duration: 14
+    transition_in: seamless
+    handoff: [problem, problem_text, param, ranges, stretch, integral]
+    narration:
+      - "Nothing depends on theta, so the theta integral just gives two pi."
+      - "The phi integral of sine phi cosine phi, from zero to pi over two, is one half."
+      - "Two pi times one half: the answer is pi."
+    elements:
+      - {id: problem, kind: math, content: "same as s08"}
+      - {id: problem_text, kind: text, content: "same as s08"}
+      - {id: param, kind: math, content: "same as s08"}
+      - {id: ranges, kind: math, content: "same as s08"}
+      - {id: stretch, kind: math, content: "same as s08"}
+      - {id: integral, kind: math, content: "same as s08; its right side transforms in place"}
+      - {id: step_theta, kind: math, content: '= 2\pi \int_0^{\pi/2} \sin\varphi \, \cos\varphi \, d\varphi', notes: "replaces the right side of integral, same line"}
+      - {id: step_phi, kind: math, content: '= 2\pi \cdot \tfrac{1}{2}', notes: "replaces step_theta, same line"}
+      - {id: answer, kind: math, content: '\iint_S z \, dS = \pi', notes: "final state of the line; pi in THEME good with a surrounding box"}
+    beats:
+      - "0-5s: the theta integral sign and d theta glow, then the right side transforms into step_theta"
+      - "5-10s: the phi integral glows, then transforms into step_phi"
+      - "10-14s: step_phi transforms into pi; pi turns green with a box; hold"
+    constraints:
+      - "One equation line, transformed in place; never two working lines on screen at once."
+
+  # ---------------------------------------------------------------- Part 4: sanity check and recap
+  - id: s10_area_check
+    class: S10AreaCheck
+    goal: "Viewer sees that f = 1 gives the hemisphere's area, 2 pi, matching 2 pi r squared with r = 1."
+    duration: 11
+    transition_in: fade
+    narration:
+      - "Quick check: with f equal to one, we get the hemisphere's area."
+      - "The integral of sine phi gives two pi, which is two pi r squared with r equal to one."
+    elements:
+      - {id: area_integral, kind: math, content: '\iint_S 1 \, dS = \int_0^{2\pi} \int_0^{\pi/2} \sin\varphi \, d\varphi \, d\theta = 2\pi', notes: "center; 2 pi green"}
+      - {id: half_sphere, kind: math, content: '\text{half a sphere: } 2\pi r^2 = 2\pi \quad (r = 1)', notes: "under area_integral; its 2 pi green"}
+      - {id: check_mark, kind: shape, content: "green check mark between the two 2 pi values"}
+    beats:
+      - "0-5s: area_integral writes in up to the second equals sign"
+      - "5-8s: '= 2 pi' appears in green; half_sphere writes in underneath"
+      - "8-11s: the two green 2 pi values flash together, check_mark appears; hold"
+
+  - id: s11_recap
+    class: S11Recap
+    goal: "Viewer leaves with the three-step recipe: parametrize, find the stretch factor, integrate."
+    duration: 13
+    transition_in: fade
+    narration:
+      - "To find a surface integral: parametrize the surface, find the length of r sub u cross r sub v, and integrate f times that over D."
+      - "Parametrize, stretch factor, integrate."
+    elements:
+      - {id: recap_title, kind: text, content: "Recipe"}
+      - {id: step1, kind: text, content: "1. Parametrize: r(u, v) for (u, v) in D", notes: "D and u, v in blue"}
+      - {id: step2, kind: math, content: '\text{2. Stretch factor: } \left| \mathbf{r}_u \times \mathbf{r}_v \right|', notes: "orange"}
+      - {id: step3, kind: math, content: '\text{3. Integrate: } \iint_D f(\mathbf{r}(u,v)) \, \left| \mathbf{r}_u \times \mathbf{r}_v \right| \, du \, dv', notes: "fit() to frame width"}
+    beats:
+      - "0-1s: recap_title fades in at the top"
+      - "1-9s: step1, step2, step3 appear one by one as each is named"
+      - "9-13s: on the last line, the three steps pulse in turn; hold"

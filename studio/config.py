@@ -6,7 +6,7 @@ Settings (all optional; `studio config [slug]` prints the effective values and w
   STUDIO_WORK_DIR      regenerable heavy folders build/ final/ audio/ review/
                        "project" = inside each project folder (default); a path = <path>/<slug>/...
   STUDIO_OUT_DIR       finished <slug>.mp4 + <slug>.srt
-                       "project" = <project>/out (default); a path = <path>/<slug>.mp4 (one flat folder)
+                       "project" = <project>/out (default); a path = <path>/<slug>/<slug>.mp4
   STUDIO_CACHE_DIR     shared downloads (Kokoro voice model)         default: $XDG_CACHE_HOME/manim-studio
   STUDIO_STITCH_SPEED  low | safe | auto | max: how hard `studio stitch` may work this machine (same output at
                        every level, only the time changes)        default: auto
@@ -202,6 +202,6 @@ class Config:
             slug=slug,
             src=src,
             work=src if work == INSIDE_PROJECT else work / slug,
-            out=src / "out" if out == INSIDE_PROJECT else out,
+            out=src / "out" if out == INSIDE_PROJECT else out / slug,
             settings=settings,
         )

@@ -11,14 +11,15 @@ script.md
   -> scenes/<id>.py             agent writes with studio/lib primitives + self.narrate()
   -> studio check               lint, render, layout + element + narration + continuity checks
   -> studio render + stitch     transitions + narration audio -> out/<slug>.mp4 + .srt
-  -> studio review              review/index.html -> your notes in review.yaml -> /revise
+  -> studio review --serve      interactive page: pin notes to exact moments -> review.yaml -> /revise
 ```
 
 Works with any agent harness: Claude Code (cloud or local), Claude Code pointed at OpenRouter or DeepSeek,
 or anything that reads `AGENTS.md`. All checks are plain Python, so a weaker model only has to write a file
 and fix what `studio` reports.
 
-Start here: [`docs/QUICKSTART.md`](docs/QUICKSTART.md) (one video, step by step, incl. OpenRouter), then
+Start here: [`docs/QUICKSTART.md`](docs/QUICKSTART.md) (one video, step by step, incl. OpenRouter), the review page
+tour [`docs/REVIEW_TOUR.md`](docs/REVIEW_TOUR.md), then
 [`docs/PARALLEL.md`](docs/PARALLEL.md) (several at once in cloud sessions). Full reference: `docs/SETUP.md` (local
 setup, cloud sessions, parallel runs, backend switching, review loop, continuity, narration).
 Folder locations (projects elsewhere, heavy files out of OneDrive, all videos in one folder): `.env.example`.
@@ -38,7 +39,7 @@ Folder locations (projects elsewhere, heavy files out of OneDrive, all videos in
 | `studio render <slug> [--all]` | final quality, only scenes that changed |
 | `studio stitch <slug> [--speed low\|safe\|auto\|max]` | join with cut / fade / seamless transitions + audio + .srt; flat memory, cached pieces |
 | `studio status <slug>` / `studio notes <slug>` | what's passed, stale, rendered; open review notes |
-| `studio review <slug>` | review page with videos, contact sheets, timelines and a note form |
+| `studio review <slug> [--serve]` | static review page; with `--serve`: interactive review (exact in/out, loops, frames, notes saved to `review.yaml`, sign-off) |
 
 Agent skills (Claude Code): `/storyboard`, `/build-scenes`, `/ship`, `/revise`.
 Scripts: `scripts/fanout.sh` (parallel cloud sessions), `scripts/collect.sh` (merge their branches),
