@@ -1,6 +1,7 @@
 """studio: the one command an agent (or you) runs at every pipeline stage.
 
   studio doctor                         check manim, ffmpeg, LaTeX, fonts, voice engines
+  studio config [slug]                  where files go (projects, work, out, cache) and which setting decided it
   studio new <slug>                     create projects/<slug>/ with script + storyboard templates
   studio validate <slug>                check storyboard.yaml (and review.yaml) against the contract
   studio fetch-voice                    download Kokoro TTS model files (~120 MB, once)
@@ -12,13 +13,14 @@
   studio timeline <slug> --scene ID     numbered animations with times (use in review notes)
   studio render <slug> [--scene ID] [--all]
                                         final-quality render of passing scenes that changed since last render
-  studio stitch <slug>                  join scenes with transitions + audio -> out/<slug>.mp4 and .srt
+  studio stitch <slug>                  join scenes with transitions + audio -> <slug>.mp4 and .srt
   studio status <slug>                  per scene: written / checked / stale / rendered; open notes
   studio notes <slug>                   open review notes (what the agent should change)
   studio review <slug>                  build review/index.html: videos, contact sheets, timelines, note form
 
 Every command prints short, actionable lines and exits non-zero on failure,
-so any agent harness can loop on it.
+so any agent harness can loop on it. Folder locations: .env.example (or `studio config`);
+every project command also takes --projects-dir, --work-dir and --out-dir.
 """
 
 from __future__ import annotations
@@ -33,11 +35,10 @@ import subprocess
 import sys
 from pathlib import Path
 
+from .config import REPO, Config, ProjectPaths, global_config_path
 from .lint import lint_scene
 from .schema import SceneSpec, Storyboard, StoryboardError, load_review, load_storyboard
 
-REPO = Path(__file__).resolve().parent.parent
-PROJECTS = REPO / "projects"
 TEMPLATES = REPO / "templates"
 LIB_DIR = Path(__file__).resolve().parent / "lib"
 MAX_SHEET_FRAMES = 6
@@ -47,10 +48,24 @@ FRAME_DIFF_MAX = 0.012      # mean abs pixel difference (0..1) allowed across a 
 
 # ---------------------------------------------------------------- helpers
 
+CFG = Config()  # replaced in main() with the command's CLI flags applied
+_PATHS: dict[str, ProjectPaths] = {}
+
+
+def _paths(sb_or_slug: Storyboard | str) -> ProjectPaths:
+    slug = sb_or_slug if isinstance(sb_or_slug, str) else sb_or_slug.project
+    if slug not in _PATHS:
+        seen = len(CFG.warnings)
+        _PATHS[slug] = CFG.project(slug)
+        for w in CFG.warnings[seen:]:  # problems in the project's studio.env
+            print(f"warn {w}", file=sys.stderr)
+    return _PATHS[slug]
+
+
 def _project_dir(slug: str) -> Path:
-    p = PROJECTS / slug
+    p = _paths(slug).src
     if not p.exists():
-        sys.exit(f"ERROR: projects/{slug} not found. Create it with: studio new {slug}")
+        sys.exit(f"ERROR: {_rel(p)} not found. Create it with: studio new {slug}  (see: studio config)")
     return p
 
 
@@ -67,8 +82,8 @@ def _load(slug: str) -> Storyboard:
 def _require_approved(sb: Storyboard, allow_draft: bool):
     if sb.status != "approved" and not allow_draft:
         sys.exit(
-            "STOP: storyboard status is 'draft'. The human must review projects/"
-            f"{sb.project}/storyboard.yaml and set status: approved before scenes are built.\n"
+            f"STOP: storyboard status is 'draft'. The human must review {_rel(sb.path)} "
+            "and set status: approved before scenes are built.\n"
             "(Humans can bypass with --allow-draft.)"
         )
 
@@ -114,7 +129,7 @@ def _check_state(sb: Storyboard, scene: SceneSpec) -> str:
     """'missing' | 'unchecked' | 'failed' | 'stale' | 'passed'"""
     if not (sb.root / "scenes" / scene.file_name).exists():
         return "missing"
-    chk = _read_json(sb.root / "build" / scene.id / "check.json")
+    chk = _read_json(_paths(sb).build / scene.id / "check.json")
     if not chk:
         return "unchecked"
     if chk.get("hashes") != _hashes(sb, scene):
@@ -124,8 +139,8 @@ def _check_state(sb: Storyboard, scene: SceneSpec) -> str:
 
 def _final_state(sb: Storyboard, scene: SceneSpec) -> str:
     """'none' | 'stale' | 'fresh'"""
-    meta = _read_json(sb.root / "final" / f"{scene.id}.json")
-    if not meta or not (sb.root / "final" / f"{scene.id}.mp4").exists():
+    meta = _read_json(_paths(sb).final / f"{scene.id}.json")
+    if not meta or not (_paths(sb).final / f"{scene.id}.mp4").exists():
         return "none"
     return "fresh" if meta.get("hashes") == _hashes(sb, scene) else "stale"
 
@@ -137,7 +152,8 @@ def _env(sb: Storyboard) -> dict:
         STUDIO_VOICE_ENGINE=sb.voice.engine,
         STUDIO_VOICE_NAME=sb.voice.voice,
         STUDIO_VOICE_SPEED=str(sb.voice.speed),
-        STUDIO_AUDIO_DIR=str(sb.root / "audio"),
+        STUDIO_AUDIO_DIR=str(_paths(sb).audio),
+        STUDIO_KOKORO_DIR=str(CFG.kokoro_dir),
         PYTHONPATH=f"{REPO}{os.pathsep}{os.environ.get('PYTHONPATH', '')}",
     )
 
@@ -229,7 +245,7 @@ def _continuity(sb: Storyboard, scene: SceneSpec, report: dict, build: Path) -> 
     if scene.transition_in != "seamless":
         return []
     prev = sb.previous(scene.id)
-    pchk = _read_json(sb.root / "build" / prev.id / "check.json")
+    pchk = _read_json(_paths(sb).build / prev.id / "check.json")
     if not pchk or not pchk.get("passed"):
         return [f"continuity: previous scene '{prev.id}' must pass `studio check` first"]
     problems = []
@@ -279,28 +295,47 @@ def cmd_doctor(_args) -> int:
     fc = subprocess.run(["fc-list"], capture_output=True, text=True) if shutil.which("fc-list") else None
     print("ok   font DejaVu Sans" if fc and "DejaVu Sans" in fc.stdout
           else "warn font DejaVu Sans not found (install fonts-dejavu or change THEME fonts)")
-    from .voice import KOKORO_DIR
     try:
         import kokoro_onnx  # noqa: F401
         has_pkg = True
     except ImportError:
         has_pkg = False
-    has_model = (KOKORO_DIR / "kokoro-v1.0.int8.onnx").exists()
+    has_model = (CFG.kokoro_dir / "kokoro-v1.0.int8.onnx").exists()
     print(f"{'ok  ' if has_pkg and has_model else 'warn'} kokoro    package={'yes' if has_pkg else 'no (pip install kokoro-onnx)'} "
           f"models={'yes' if has_model else 'no (studio fetch-voice)'}  (voice engine 'kokoro')")
     return 0 if ok else 1
 
 
+def cmd_config(args) -> int:
+    rows = [("projects", CFG.projects_dir, CFG.settings["projects_dir"]),
+            ("cache", CFG.cache_dir, CFG.settings["cache_dir"])]
+    if args.slug:
+        pp = _paths(args.slug)
+        rows += [("source", pp.src, None),
+                 ("work", pp.work, pp.settings["work_dir"]),
+                 ("video", pp.video, pp.settings["out_dir"])]
+        if pp.src.exists() and not (pp.src / "storyboard.yaml").exists():
+            print(f"warn {_rel(pp.src)} has no storyboard.yaml")
+    for name, path, setting in rows:
+        src = setting.source if setting else "projects dir + slug"
+        print(f"     {name:9s} {path}  ({src})")
+    print(f"     files read, lowest priority first: {global_config_path()}, {REPO / '.env'}, STUDIO_* env vars, "
+          f"<project>/studio.env, CLI flags")
+    if not args.slug:
+        print("     add a slug for project folders: studio config <slug>")
+    return 0
+
+
 def cmd_new(args) -> int:
-    dest = PROJECTS / args.slug
+    dest = _paths(args.slug).src
     if dest.exists():
-        sys.exit(f"ERROR: projects/{args.slug} already exists")
+        sys.exit(f"ERROR: {_rel(dest)} already exists")
     (dest / "scenes").mkdir(parents=True)
     shutil.copy(TEMPLATES / "script.md", dest / "script.md")
     shutil.copy(TEMPLATES / "review.yaml", dest / "review.yaml")
     sb = (TEMPLATES / "storyboard.yaml").read_text().replace("PROJECT_SLUG", args.slug)
     (dest / "storyboard.yaml").write_text(sb)
-    print(f"created projects/{args.slug}/ (script.md, storyboard.yaml, review.yaml, scenes/)")
+    print(f"created {_rel(dest)}/ (script.md, storyboard.yaml, review.yaml, scenes/)")
     print("next: write script.md, then ask your agent to run the storyboard stage")
     return 0
 
@@ -331,7 +366,7 @@ def cmd_validate(args) -> int:
 def cmd_fetch_voice(_args) -> int:
     from .voice import fetch_kokoro
 
-    for p in fetch_kokoro():
+    for p in fetch_kokoro(CFG.kokoro_dir):
         print(f"ok   {p} ({p.stat().st_size // 1_000_000} MB)")
     return 0
 
@@ -374,7 +409,7 @@ def cmd_check(args) -> int:
             print("nothing to do: every scene passed and nothing changed since")
             return 0
     for scene in targets:
-        build = sb.root / "build" / scene.id
+        build = _paths(sb).build / scene.id
         build.mkdir(parents=True, exist_ok=True)
         hashes = _hashes(sb, scene)
         lint = lint_scene(sb.root / "scenes" / scene.file_name, scene.cls, sb.latex)
@@ -423,7 +458,7 @@ def _parse_range(s: str) -> str:
 def cmd_preview(args) -> int:
     sb = _load(args.slug)
     scene = sb.scene(args.scene)
-    out = sb.root / "build" / scene.id / "preview"
+    out = _paths(sb).build / scene.id / "preview"
     report = _render(sb, scene, args.quality, out, _parse_range(args.anims) if args.anims else None)
     if not report.get("ok"):
         print(f"FAIL {scene.id}: {report.get('error')}")
@@ -439,7 +474,7 @@ def cmd_preview(args) -> int:
 def cmd_timeline(args) -> int:
     sb = _load(args.slug)
     scene = sb.scene(args.scene)
-    chk = _read_json(sb.root / "build" / scene.id / "check.json")
+    chk = _read_json(_paths(sb).build / scene.id / "check.json")
     if not chk or "render" not in chk:
         sys.exit(f"ERROR: run `studio check {sb.project} --scene {scene.id}` first")
     print(f"{scene.id}  ({chk['render'].get('duration', 0):.1f}s)   n  kind  start-end")
@@ -453,8 +488,8 @@ def cmd_timeline(args) -> int:
 def cmd_render(args) -> int:
     sb = _load(args.slug)
     _require_approved(sb, args.allow_draft)
-    final = sb.root / "final"
-    final.mkdir(exist_ok=True)
+    final = _paths(sb).final
+    final.mkdir(parents=True, exist_ok=True)
     failed = done = 0
     for scene in _scenes(sb, args.scene):
         state = _check_state(sb, scene)
@@ -465,7 +500,7 @@ def cmd_render(args) -> int:
         if not args.all and not args.scene and _final_state(sb, scene) == "fresh":
             continue
         q = args.quality or sb.quality_final
-        report = _render(sb, scene, q, sb.root / "build" / scene.id / f"final_{q}")
+        report = _render(sb, scene, q, _paths(sb).build / scene.id / f"final_{q}")
         if not report.get("ok"):
             print(f"FAIL {scene.id}: {report.get('error')}")
             failed += 1
@@ -491,12 +526,12 @@ def _ts(sec: float) -> str:
 
 def cmd_stitch(args) -> int:
     sb = _load(args.slug)
-    final = sb.root / "final"
+    final = _paths(sb).final
     problems = [f"{s.id}: {_final_state(sb, s)}" for s in sb.scenes if _final_state(sb, s) != "fresh"]
     if problems:
         sys.exit(f"ERROR: final renders missing or stale ({'; '.join(problems)}). Run: studio render {sb.project}")
-    out = sb.root / "out"
-    out.mkdir(exist_ok=True)
+    out = _paths(sb).out
+    out.mkdir(parents=True, exist_ok=True)
     fs = sb.fade_seconds
     probes = [_probe(final / f"{s.id}.mp4") for s in sb.scenes]
     fps = probes[0]["fps"]
@@ -537,7 +572,7 @@ def cmd_stitch(args) -> int:
             cur_len += d
         cur_v, cur_a = f"[xv{i}]", f"[xa{i}]"
 
-    target = out / f"{sb.project}.mp4"
+    target = _paths(sb).video
     proc = _ffmpeg(*inputs, "-filter_complex", ";".join(filters), "-map", cur_v, "-map", cur_a,
                    "-c:v", "libx264", "-crf", "18", "-preset", "medium", "-pix_fmt", "yuv420p",
                    "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", str(target))
@@ -558,8 +593,8 @@ def cmd_stitch(args) -> int:
         if cues[k][0] < cues[k - 1][1]:
             cues[k - 1] = (cues[k - 1][0], cues[k][0], cues[k - 1][2])
     srt = "\n".join(f"{k}\n{_ts(a)} --> {_ts(b)}\n{t}\n" for k, (a, b, t) in enumerate(cues, 1))
-    (out / f"{sb.project}.srt").write_text(srt)
-    print(f"DONE {_rel(target)} ({cur_len:.1f}s, {len(sb.scenes)} scenes) + {sb.project}.srt")
+    _paths(sb).srt.write_text(srt)
+    print(f"DONE {_rel(target)} ({cur_len:.1f}s, {len(sb.scenes)} scenes) + {_rel(_paths(sb).srt)}")
     return 0
 
 
@@ -580,7 +615,7 @@ def cmd_status(args) -> int:
         print("  review.yaml is invalid: studio validate", sb.project)
     if notes:
         print(f"  {len(notes)} open review note(s): studio notes {sb.project}")
-    out = sb.root / "out" / f"{sb.project}.mp4"
+    out = _paths(sb).video
     print(f"  video: {_rel(out) if out.exists() else 'not stitched yet'}")
     return 0
 
@@ -601,7 +636,7 @@ def cmd_notes(args) -> int:
     for n in open_notes:
         at = f" @ {n.at}" if n.at else ""
         print(f"  [{n.index}] {n.scene}{at}: {n.note}")
-    print(f"After applying a note: set its status: done and add a one-line reply: in projects/{sb.project}/review.yaml")
+    print(f"After applying a note: set its status: done and add a one-line reply: in {_rel(sb.root / 'review.yaml')}")
     return 0
 
 
@@ -633,8 +668,8 @@ function copyNotes(){out.select();navigator.clipboard&&navigator.clipboard.write
 
 def cmd_review(args) -> int:
     sb = _load(args.slug)
-    rdir = sb.root / "review"
-    rdir.mkdir(exist_ok=True)
+    rdir = _paths(sb).review
+    rdir.mkdir(parents=True, exist_ok=True)
     try:
         notes = load_review(sb.root, sb)
     except StoryboardError:
@@ -645,15 +680,15 @@ def cmd_review(args) -> int:
 
     parts = [f"<h1>{html.escape(sb.title)}</h1><p class='muted'>{sb.project} · status {sb.status} · "
              f"voice {sb.voice.engine} · generated by <code>studio review</code></p>"]
-    full = sb.root / "out" / f"{sb.project}.mp4"
+    full = _paths(sb).video
     if full.exists():
-        parts.append(f"<div class='scene'><h2>Full video</h2><p class='muted'>Captions: out/{sb.project}.srt</p>"
+        parts.append(f"<div class='scene'><h2>Full video</h2><p class='muted'>Captions: {html.escape(str(_paths(sb).srt))}</p>"
                      f"<video controls preload='metadata' src='{rel(full)}'></video></div>")
     for s in sb.scenes:
         state = _check_state(sb, s)
-        chk = _read_json(sb.root / "build" / s.id / "check.json") or {}
+        chk = _read_json(_paths(sb).build / s.id / "check.json") or {}
         r = chk.get("render") or {}
-        fin = sb.root / "final" / f"{s.id}.mp4"
+        fin = _paths(sb).final / f"{s.id}.mp4"
         movie = fin if _final_state(sb, s) == "fresh" else (Path(r["movie"]) if r.get("movie") else None)
         sheet = chk.get("sheet")
         tl = "".join(f"<tr><td>{e['n']}</td><td>{e['kind']}</td><td>{e['start']:.1f}–{e['end']:.1f}s</td></tr>"
@@ -680,7 +715,7 @@ def cmd_review(args) -> int:
   <input class='note' name='note' placeholder='What should change in {s.id}?'><button>Add note</button></form>
 </div>""")
     parts.append("<div class='bar'><b>New notes</b> <span class='muted'>— paste under <code>notes:</code> in "
-                 f"projects/{sb.project}/review.yaml, then ask the agent to /revise {sb.project}</span>"
+                 f"{html.escape(_rel(sb.root / 'review.yaml'))}, then ask the agent to /revise {sb.project}</span>"
                  "<textarea id='out'></textarea><button onclick='copyNotes()'>Copy</button></div>")
     page = (f"<!doctype html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>"
             f"<title>Review · {html.escape(sb.project)}</title><style>{REVIEW_CSS}</style></head><body><main>"
@@ -696,9 +731,16 @@ def main(argv=None) -> int:
     if hasattr(signal, "SIGPIPE"):  # `studio ... | head` should not print a traceback
         signal.signal(signal.SIGPIPE, signal.SIG_DFL)
     ap = argparse.ArgumentParser(prog="studio", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    sub = ap.add_subparsers(dest="cmd", required=True)
+    paths = argparse.ArgumentParser(add_help=False)
+    g = paths.add_argument_group("folders (override .env files and STUDIO_* variables; see `studio config`)")
+    g.add_argument("--projects-dir", help="folder holding the project folders")
+    g.add_argument("--work-dir", help="where build/ final/ audio/ review/ go ('project' = inside the project)")
+    g.add_argument("--out-dir", help="where <slug>.mp4 + .srt go ('project' = <project>/out)")
+    subparsers = ap.add_subparsers(dest="cmd", required=True)
+    sub = argparse.Namespace(add_parser=lambda name: subparsers.add_parser(name, parents=[paths]))  # + folder flags
     sub.add_parser("doctor").set_defaults(fn=cmd_doctor)
     sub.add_parser("fetch-voice").set_defaults(fn=cmd_fetch_voice)
+    p = sub.add_parser("config"); p.add_argument("slug", nargs="?"); p.set_defaults(fn=cmd_config)
     for name, fn in (("new", cmd_new), ("validate", cmd_validate), ("stitch", cmd_stitch), ("status", cmd_status),
                      ("notes", cmd_notes), ("review", cmd_review)):
         p = sub.add_parser(name)
@@ -723,6 +765,11 @@ def main(argv=None) -> int:
     p.set_defaults(fn=cmd_preview)
     p = sub.add_parser("timeline"); p.add_argument("slug"); p.add_argument("--scene", required=True); p.set_defaults(fn=cmd_timeline)
     args = ap.parse_args(argv)
+    global CFG
+    CFG = Config({"projects_dir": args.projects_dir, "work_dir": args.work_dir, "out_dir": args.out_dir})
+    _PATHS.clear()
+    for w in CFG.warnings:
+        print(f"warn {w}", file=sys.stderr)
     return args.fn(args)
 
 

@@ -8,6 +8,7 @@ breaking it.
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -250,9 +251,11 @@ E2E = "pytest-e2e"
 
 
 @pytest.fixture
-def e2e_project():
-    root = REPO / "projects" / E2E
-    shutil.rmtree(root, ignore_errors=True)
+def e2e_project(tmp_path):
+    """A two-scene project in tmp_path/projects, with work and out dirs elsewhere (exercises the folder settings)."""
+    global DIRS
+    DIRS = {"projects": tmp_path / "projects", "work": tmp_path / "work", "videos": tmp_path / "videos"}
+    root = DIRS["projects"] / E2E
     (root / "scenes").mkdir(parents=True)
     (root / "storyboard.yaml").write_text(textwrap.dedent(f"""
         project: {E2E}
@@ -300,11 +303,16 @@ def e2e_project():
                 self.wait(1)
     """))
     yield root
-    shutil.rmtree(root, ignore_errors=True)
 
 
-def studio(*args) -> subprocess.CompletedProcess:
-    return subprocess.run([sys.executable, "-m", "studio", *args], cwd=REPO, capture_output=True, text=True, timeout=600)
+DIRS: dict = {}
+
+
+def studio(cmd, *args) -> subprocess.CompletedProcess:
+    flags = ["--projects-dir", str(DIRS["projects"]), "--work-dir", str(DIRS["work"]), "--out-dir", str(DIRS["videos"])]
+    env = dict(os.environ, STUDIO_CONFIG=str(DIRS["projects"] / "no-global-config.env"))
+    return subprocess.run([sys.executable, "-m", "studio", cmd, *args, *flags], cwd=REPO, capture_output=True,
+                          text=True, timeout=600, env=env)
 
 
 def test_e2e_seamless_render_stitch(e2e_project):
@@ -330,10 +338,13 @@ def test_e2e_seamless_render_stitch(e2e_project):
     assert studio("render", E2E).returncode == 0
     r = studio("stitch", E2E)
     assert r.returncode == 0, r.stdout + r.stderr
-    out = e2e_project / "out" / f"{E2E}.mp4"
+    out = DIRS["videos"] / f"{E2E}.mp4"
     probe = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "stream=codec_type", "-of", "csv=p=0", str(out)],
                            capture_output=True, text=True).stdout.split()
     assert "video" in probe and "audio" in probe
-    srt = (e2e_project / "out" / f"{E2E}.srt").read_text()
+    srt = (DIRS["videos"] / f"{E2E}.srt").read_text()
     assert "A dot appears on the left." in srt and "Then it moves." in srt
-    assert studio("review", E2E).returncode == 0 and (e2e_project / "review" / "index.html").exists()
+    assert studio("review", E2E).returncode == 0 and (DIRS["work"] / E2E / "review" / "index.html").exists()
+    # sources stay clean: everything generated went to the work and out dirs
+    assert sorted(p.name for p in e2e_project.iterdir()) == ["scenes", "storyboard.yaml"]
+    assert {p.name for p in (DIRS["work"] / E2E).iterdir()} >= {"build", "final", "review"}

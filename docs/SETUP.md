@@ -189,4 +189,6 @@ rendering. In scenes, `with self.narrate("line") as n:` plays the line and holds
 | `narration line never spoken` | the scene must call `self.narrate()` with the exact storyboard line |
 | `continuity: ... jumps across the cut` | build shared state from `scenes/common.py` in both scenes; end the previous scene on that picture |
 | Kokoro errors | `studio doctor`; `pip install -e ".[voice]"`; `studio fetch-voice` |
+| Disk filling up / OneDrive syncing huge files | set `STUDIO_WORK_DIR` (see `.env.example`), then delete the old `build/ final/ audio/ review/` in the project |
+| A file isn't where you expect | `studio config <slug>` shows every folder and which setting chose it |
 | `fanout.sh` says ANTHROPIC_BASE_URL is set | run it in a plain shell or as `ai-claude scripts/fanout.sh ...` |

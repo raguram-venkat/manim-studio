@@ -21,7 +21,6 @@ from dataclasses import dataclass
 from pathlib import Path
 
 WORDS_PER_SEC = 2.6  # used by engine "none" and as a sanity reference
-KOKORO_DIR = Path(os.environ.get("STUDIO_KOKORO_DIR", Path.home() / ".cache" / "manim-studio" / "kokoro"))
 KOKORO_FILES = {
     "kokoro-v1.0.int8.onnx": "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/kokoro-v1.0.int8.onnx",
     "voices-v1.0.bin": "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/voices-v1.0.bin",
@@ -60,6 +59,15 @@ def _estimate(text: str, speed: float) -> float:
 _kokoro = None
 
 
+def kokoro_dir() -> Path:
+    """STUDIO_KOKORO_DIR (set by `studio` for render subprocesses), else <cache dir>/kokoro from the settings."""
+    if os.environ.get("STUDIO_KOKORO_DIR"):
+        return Path(os.environ["STUDIO_KOKORO_DIR"]).expanduser()
+    from .config import Config
+
+    return Config().kokoro_dir
+
+
 def _kokoro_synth(text: str, voice: str, speed: float, out: Path):
     global _kokoro
     try:
@@ -67,9 +75,10 @@ def _kokoro_synth(text: str, voice: str, speed: float, out: Path):
         from kokoro_onnx import Kokoro
     except ImportError as e:
         raise VoiceError("engine 'kokoro' needs: pip install kokoro-onnx  (or use engine: espeak)") from e
-    model, voices = KOKORO_DIR / "kokoro-v1.0.int8.onnx", KOKORO_DIR / "voices-v1.0.bin"
+    kdir = kokoro_dir()
+    model, voices = kdir / "kokoro-v1.0.int8.onnx", kdir / "voices-v1.0.bin"
     if not model.exists() or not voices.exists():
-        raise VoiceError(f"Kokoro model files missing in {KOKORO_DIR}; run: studio fetch-voice")
+        raise VoiceError(f"Kokoro model files missing in {kdir}; run: studio fetch-voice")
     if _kokoro is None:
         _kokoro = Kokoro(str(model), str(voices))
     samples, sr = _kokoro.create(text, voice=voice, speed=speed, lang="en-us")
@@ -110,10 +119,11 @@ def get_clip(text: str, settings: dict | None = None) -> Clip:
     return Clip(text, str(out), round(_wav_duration(out), 3))
 
 
-def fetch_kokoro(dest: Path = KOKORO_DIR) -> list[Path]:
+def fetch_kokoro(dest: Path | None = None) -> list[Path]:
     """Download the Kokoro model files (~120 MB total) from the kokoro-onnx GitHub releases."""
     import urllib.request
 
+    dest = dest or kokoro_dir()
     dest.mkdir(parents=True, exist_ok=True)
     got = []
     for name, url in KOKORO_FILES.items():
