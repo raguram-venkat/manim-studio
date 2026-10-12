@@ -569,16 +569,27 @@ def cmd_stitch(args) -> int:
     return 0
 
 
+def _signed_off(sb: Storyboard) -> set[str]:
+    from .notes import load as load_notes_file
+
+    path = sb.root / "review.yaml"
+    try:
+        return {str(s) for s in (load_notes_file(path)[1].get("signed_off") or [])} if path.exists() else set()
+    except Exception:  # an invalid file is reported by load_review below
+        return set()
+
+
 def cmd_status(args) -> int:
     sb = _load(args.slug)
     print(f"{sb.title}  [{sb.status}]  voice={sb.voice.engine}")
     labels = {"missing": "no scene file", "unchecked": "written, not checked", "failed": "check FAILED",
               "stale": "CHANGED since last check", "passed": "check passed"}
+    signed = _signed_off(sb)
     for s in sb.scenes:
         st = _check_state(sb, s)
         fin = _final_state(sb, s)
         fin_txt = {"none": "", "stale": " | final outdated", "fresh": " | final ok"}[fin]
-        print(f"  {s.id:18s} {labels[st]}{fin_txt}")
+        print(f"  {s.id:18s} {labels[st]}{fin_txt}{' | signed off' if s.id in signed else ''}")
     try:
         notes = [n for n in load_review(sb.root, sb) if n.status == "open"]
     except StoryboardError:
@@ -586,6 +597,8 @@ def cmd_status(args) -> int:
         print("  review.yaml is invalid: studio validate", sb.project)
     if notes:
         print(f"  {len(notes)} open review note(s): studio notes {sb.project}")
+    print(f"  review: {len(signed & {s.id for s in sb.scenes})}/{len(sb.scenes)} scenes signed off "
+          f"(studio review {sb.project} --serve)")
     out = _paths(sb).video
     print(f"  video: {_rel(out) if out.exists() else 'not stitched yet'}")
     return 0
@@ -604,9 +617,13 @@ def cmd_notes(args) -> int:
     if not open_notes:
         print("no open notes")
         return 0
+    open_notes.sort(key=lambda n: n.priority != "must")  # must-fix first, then file order
     for n in open_notes:
         at = f" @ {n.at}" if n.at else ""
-        print(f"  [{n.index}] {n.scene}{at}: {n.note}")
+        anim = f" (anim {n.anim})" if n.anim else ""
+        tags = "".join(f" [{x}]" for x in (n.priority, n.type) if x)
+        frame = f"\n       frame: {_rel(_paths(sb).review / n.frame)}" if n.frame else ""
+        print(f"  [{n.id or n.index}] {n.scene}{at}{anim}{tags}: {n.note}{frame}")
     print(f"After applying a note: set its status: done and add a one-line reply: in {_rel(sb.root / 'review.yaml')}")
     return 0
 
