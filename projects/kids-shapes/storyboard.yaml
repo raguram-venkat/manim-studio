@@ -1,0 +1,46 @@
+# Storyboard contract. The agent drafts it from script.md; YOU review and edit it,
+# then change status to approved. `studio check` refuses to build scenes until then.
+#
+# Scene fields:
+#   id            snake_case; also the scene file name: scenes/<id>.py
+#   class         CamelCase Manim class name the scene file must define
+#   goal          ONE sentence: what the viewer understands after this scene
+#   duration      target seconds; check fails if the render is off by more than max(2s, 30%)
+#   narration     spoken lines (a list, one per sentence). Each must be spoken in the scene with
+#                 `with self.narrate("...")`. With voice engine none they only become captions/timing.
+#   elements      everything that must appear on screen; the scene calls tag(mob, "<id>") on each
+#   beats         ordered list of what happens, with rough timings
+#   transition_in how this scene starts relative to the previous one:
+#                   cut       hard cut (default)
+#                   fade      crossfade of format.fade_seconds (first scene: fade from black)
+#                   seamless  continues the previous scene's picture exactly; list the carried-over
+#                             element ids in `handoff`. check verifies they don't jump and the frames match.
+#   handoff       element ids shared with the previous scene (only with seamless)
+#   constraints   optional extra rules for this scene only
+
+project: kids-shapes          # must equal the folder name
+title: "Working title"
+status: draft                  # draft -> approved (human only)
+format:
+  quality_final: m             # l=480p15  m=720p30  h=1080p60  k=4K
+  latex: false                 # true only if you have LaTeX installed and need MathTex
+  background: "#0f1117"
+  fade_seconds: 0.5
+  voice:
+    engine: kokoro             # none | espeak | kokoro   (kokoro: pip install kokoro-onnx; studio fetch-voice)
+    voice: af_heart            # kokoro voice id (af_*, am_*, bf_*, bm_* ...)
+    speed: 1.0
+
+scenes:
+  - id: s01_intro
+    class: S01Intro
+    goal: "Viewer knows what problem this video solves."
+    duration: 6
+    transition_in: fade
+    narration:
+      - "One sentence the viewer hears."
+    elements:
+      - {id: title, kind: text, content: "Title on screen"}
+    beats:
+      - "0-2s: title writes in"
+      - "2-6s: hold while the line is spoken"
