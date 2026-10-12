@@ -84,3 +84,17 @@ def test_parser_warns_on_typos_and_ignores_other_keys(tmp_path):
     assert values == {"STUDIO_OUT_DIR": "a b"}
     assert any("unknown setting STUDIO_WORKDIR" in w for w in warnings)
     assert any("expected KEY=VALUE" in w for w in warnings)
+
+
+def test_stitch_speed_layers_and_validation(home, monkeypatch):
+    assert Config().stitch_speed == "auto"
+    (home / "repo" / ".env").write_text("STUDIO_STITCH_SPEED=safe\n")
+    assert Config().stitch_speed == "safe"
+    (home / "repo" / "projects" / "demo" / "studio.env").write_text("STUDIO_STITCH_SPEED=max\n")
+    c = Config()
+    c.project("demo")
+    assert c.stitch_speed == "safe" and any("can't be set per project" in w for w in c.warnings)
+    assert Config({"stitch_speed": "low"}).stitch_speed == "low"
+    monkeypatch.setenv("STUDIO_STITCH_SPEED", "turbo")
+    c = Config()
+    assert c.stitch_speed == "auto" and any("'turbo'" in w for w in c.warnings)

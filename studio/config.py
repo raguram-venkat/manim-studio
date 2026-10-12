@@ -8,6 +8,8 @@ Settings (all optional; `studio config [slug]` prints the effective values and w
   STUDIO_OUT_DIR       finished <slug>.mp4 + <slug>.srt
                        "project" = <project>/out (default); a path = <path>/<slug>.mp4 (one flat folder)
   STUDIO_CACHE_DIR     shared downloads (Kokoro voice model)         default: $XDG_CACHE_HOME/manim-studio
+  STUDIO_STITCH_SPEED  low | safe | auto | max: how hard `studio stitch` may work this machine (same output at
+                       every level, only the time changes)        default: auto
 
 Layers, lowest to highest priority:
 
@@ -16,7 +18,7 @@ Layers, lowest to highest priority:
   3. repo file     <repo>/.env                       (gitignored; see .env.example)
   4. environment   STUDIO_* variables
   5. project file  <projects dir>/<slug>/studio.env  (WORK_DIR and OUT_DIR only)
-  6. CLI flags     --projects-dir --work-dir --out-dir
+  6. CLI flags     --projects-dir --work-dir --out-dir (and `studio stitch --speed`)
 
 Values expand ~ and $VARS. Relative paths are relative to the file that sets them (environment and CLI: the
 current directory). Only STUDIO_* keys are read, so the same .env can hold other tools' variables.
@@ -29,7 +31,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
-KEYS = ("projects_dir", "work_dir", "out_dir", "cache_dir")
+KEYS = ("projects_dir", "work_dir", "out_dir", "cache_dir", "stitch_speed")
+STITCH_SPEEDS = ("low", "safe", "auto", "max")
 PROJECT_KEYS = ("work_dir", "out_dir")  # the only keys a project's studio.env may set
 INSIDE_PROJECT = "project"               # WORK_DIR / OUT_DIR value meaning "inside the project folder"
 PROJECT_FILE = "studio.env"
@@ -136,13 +139,14 @@ class Config:
             "work_dir": Setting(INSIDE_PROJECT, "default", REPO),
             "out_dir": Setting(INSIDE_PROJECT, "default", REPO),
             "cache_dir": Setting(str(_default_cache()), "default", REPO),
+            "stitch_speed": Setting("auto", "default", REPO),
         }
         self._apply_file(global_config_path(), "global file", KEYS)
         self._apply_file(REPO / ".env", "repo .env", KEYS)
         for k in KEYS:
             if os.environ.get(env_name(k)):
                 self.settings[k] = Setting(os.environ[env_name(k)], f"env {env_name(k)}", Path.cwd())
-        self._apply_cli(self.settings, ("projects_dir", "cache_dir"))
+        self._apply_cli(self.settings, ("projects_dir", "cache_dir", "stitch_speed"))
 
     def _apply_file(self, path: Path, label: str, allowed, into: dict | None = None):
         if not path.is_file():
@@ -172,6 +176,16 @@ class Config:
     @property
     def cache_dir(self) -> Path:
         return _resolve(self.settings["cache_dir"])
+
+    @property
+    def stitch_speed(self) -> str:
+        s = self.settings["stitch_speed"]
+        if s.raw.lower() in STITCH_SPEEDS:
+            return s.raw.lower()
+        warning = f"STUDIO_STITCH_SPEED '{s.raw}' ({s.source}) is not one of {', '.join(STITCH_SPEEDS)}; using auto"
+        if warning not in self.warnings:
+            self.warnings.append(warning)
+        return "auto"
 
     @property
     def kokoro_dir(self) -> Path:

@@ -36,7 +36,7 @@ Folder locations (projects elsewhere, heavy files out of OneDrive, all videos in
 | `studio timeline <slug> --scene ID` | numbered animations with times |
 | `studio preview <slug> --scene ID --anims 3-6` | render only part of a scene |
 | `studio render <slug> [--all]` | final quality, only scenes that changed |
-| `studio stitch <slug>` | join with cut / fade / seamless transitions + audio + .srt |
+| `studio stitch <slug> [--speed low\|safe\|auto\|max]` | join with cut / fade / seamless transitions + audio + .srt; flat memory, cached pieces |
 | `studio status <slug>` / `studio notes <slug>` | what's passed, stale, rendered; open review notes |
 | `studio review <slug>` | review page with videos, contact sheets, timelines and a note form |
 
