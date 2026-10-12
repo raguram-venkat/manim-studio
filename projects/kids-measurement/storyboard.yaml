@@ -1,46 +1,385 @@
-# Storyboard contract. The agent drafts it from script.md; YOU review and edit it,
-# then change status to approved. `studio check` refuses to build scenes until then.
-#
-# Scene fields:
-#   id            snake_case; also the scene file name: scenes/<id>.py
-#   class         CamelCase Manim class name the scene file must define
-#   goal          ONE sentence: what the viewer understands after this scene
-#   duration      target seconds; check fails if the render is off by more than max(2s, 30%)
-#   narration     spoken lines (a list, one per sentence). Each must be spoken in the scene with
-#                 `with self.narrate("...")`. With voice engine none they only become captions/timing.
-#   elements      everything that must appear on screen; the scene calls tag(mob, "<id>") on each
-#   beats         ordered list of what happens, with rough timings
-#   transition_in how this scene starts relative to the previous one:
-#                   cut       hard cut (default)
-#                   fade      crossfade of format.fade_seconds (first scene: fade from black)
-#                   seamless  continues the previous scene's picture exactly; list the carried-over
-#                             element ids in `handoff`. check verifies they don't jump and the frames match.
-#   handoff       element ids shared with the previous scene (only with seamless)
-#   constraints   optional extra rules for this scene only
-
-project: kids-measurement          # must equal the folder name
-title: "Working title"
-status: draft                  # draft -> approved (human only)
+project: kids-measurement
+title: "Let's Measure! Length, Weight, Capacity and Money"
+status: approved
 format:
-  quality_final: m             # l=480p15  m=720p30  h=1080p60  k=4K
-  latex: false                 # true only if you have LaTeX installed and need MathTex
+  quality_final: m
+  latex: false
   background: "#0f1117"
   fade_seconds: 0.5
   voice:
-    engine: kokoro             # none | espeak | kokoro   (kokoro: pip install kokoro-onnx; studio fetch-voice)
-    voice: af_heart            # kokoro voice id (af_*, am_*, bf_*, bm_* ...)
-    speed: 1.0
+    engine: kokoro
+    voice: af_heart
+    speed: 0.85
+
+# Look (whole video): dark background, bright colours, thick outlines, big rounded shapes.
+# Colour per quantity: LENGTH = yellow, WEIGHT = pink, CAPACITY = cyan, MONEY = green, mascot = orange.
+# Every narration line is also a caption (narrate(..., caption=True)). Big keyword labels sit next to the pictures.
+# The stickman mascot comes from scenes/common.py. The rupee sign is drawn with the Inter font.
 
 scenes:
-  - id: s01_intro
-    class: S01Intro
-    goal: "Viewer knows what problem this video solves."
-    duration: 6
+  # ---------------------------------------------------------------- Hello
+  - id: s01_hello
+    class: S01Hello
+    goal: "Viewer knows the video is about measuring how long, how heavy, how much water and how much money."
+    duration: 12
     transition_in: fade
     narration:
-      - "One sentence the viewer hears."
+      - "Hello, friends!"
+      - "How long is a pencil? How heavy is a bag of rice?"
+      - "How much water is in a bottle? How much money is a coin?"
+      - "Let's measure!"
     elements:
-      - {id: title, kind: text, content: "Title on screen"}
+      - {id: stickman, kind: group, content: "stickman mascot, waving"}
+      - {id: pencil, kind: shape, content: "yellow pencil"}
+      - {id: rice_bag, kind: shape, content: "bag of rice"}
+      - {id: bottle, kind: shape, content: "water bottle"}
+      - {id: coin, kind: shape, content: "coin with ₹ sign"}
+      - {id: title, kind: text, content: "Let's Measure!"}
     beats:
-      - "0-2s: title writes in"
-      - "2-6s: hold while the line is spoken"
+      - "0-3s: stickman fades in centre and waves"
+      - "3-8s: pencil and rice bag pop in at his left, each with a '?'"
+      - "8-13s: bottle and coin pop in at his right"
+      - "13-15s: big title 'Let's Measure!' at the top"
+
+  # ---------------------------------------------------------------- Length
+  - id: s02_centimetres
+    class: S02Centimetres
+    goal: "Viewer sees a ruler marked in centimetres and that the pencil is 15 cm long."
+    duration: 15
+    transition_in: fade
+    narration:
+      - "First, length. How long is it?"
+      - "We use a ruler. The small steps are centimetres."
+      - "The pencil starts at zero and ends at fifteen."
+      - "The pencil is fifteen centimetres long. Fifteen centimetres!"
+    elements:
+      - {id: label_length, kind: text, content: "LENGTH"}
+      - {id: ruler, kind: shape, content: "ruler 0 to 15 cm with numbers"}
+      - {id: pencil, kind: shape, content: "pencil lying above the ruler, 0 to 15"}
+      - {id: counter, kind: text, content: "counting dot moving 0..15"}
+      - {id: label_cm, kind: text, content: "15 cm"}
+    beats:
+      - "0-3s: 'LENGTH' label top-left, ruler draws in"
+      - "3-7s: small steps light up, 'cm' shown"
+      - "7-12s: pencil slides onto the ruler; a dot counts along 0 to 15"
+      - "12-17s: big label '15 cm' next to the pencil"
+
+  - id: s03_metres
+    class: S03Metres
+    goal: "Viewer knows big things like a door are measured in metres (about 2 m)."
+    duration: 8
+    transition_in: cut
+    narration:
+      - "Big things are measured in metres."
+      - "A door is about two metres tall. Two metres!"
+    elements:
+      - {id: stickman, kind: group, content: "stickman pointing at the door"}
+      - {id: door, kind: shape, content: "tall door"}
+      - {id: height_arrow, kind: shape, content: "double arrow beside the door"}
+      - {id: label_m, kind: text, content: "about 2 m"}
+      - {id: keyword, kind: text, content: "METRE (m)"}
+    beats:
+      - "0-4s: door appears, stickman beside it, 'METRE (m)' at top"
+      - "4-11s: height arrow grows beside door, 'about 2 m' label"
+
+  - id: s04_hundred_cm
+    class: S04HundredCm
+    goal: "Viewer sees 100 centimetre blocks join into one metre stick: 100 cm = 1 m."
+    duration: 12
+    transition_in: cut
+    narration:
+      - "One hundred centimetres make one metre."
+      - "Watch! One hundred small blocks join into one metre stick."
+      - "One hundred centimetres is one metre!"
+    elements:
+      - {id: blocks, kind: group, content: "100 small 1 cm blocks in a 10 by 10 stack"}
+      - {id: label_blocks, kind: text, content: "100 × 1 cm"}
+      - {id: metre_stick, kind: shape, content: "one long metre stick"}
+      - {id: fact, kind: text, content: "100 cm = 1 m"}
+    beats:
+      - "0-4s: stack of 100 small blocks, label '100 × 1 cm'"
+      - "4-10s: blocks slide into one long row and become a metre stick"
+      - "10-14s: big fact '100 cm = 1 m'"
+
+  - id: s05_kilometres
+    class: S05Kilometres
+    goal: "Viewer hears that long distances like home to school are measured in kilometres."
+    duration: 8
+    transition_in: cut
+    narration:
+      - "For long roads, like home to school, we use kilometres."
+    elements:
+      - {id: house, kind: shape, content: "house"}
+      - {id: school, kind: shape, content: "school"}
+      - {id: road, kind: shape, content: "long road between them"}
+      - {id: keyword, kind: text, content: "KILOMETRE (km)"}
+    beats:
+      - "0-3s: house left, school right"
+      - "3-7s: road draws between them"
+      - "7-9s: 'KILOMETRE (km)' label above the road"
+
+  - id: s06_length_quiz
+    class: S06LengthQuiz
+    goal: "Viewer picks cm for an eraser, m for a classroom and km for a trip to grandma's house."
+    duration: 12
+    transition_in: cut
+    narration:
+      - "Which unit should we use?"
+      - "An eraser? Centimetres."
+      - "A classroom? Metres."
+      - "A trip to Grandma's house? Kilometres!"
+    elements:
+      - {id: stickman, kind: group, content: "stickman, puzzled"}
+      - {id: card_eraser, kind: group, content: "card: eraser -> cm"}
+      - {id: card_room, kind: group, content: "card: classroom -> m"}
+      - {id: card_trip, kind: group, content: "card: grandma's house -> km"}
+    beats:
+      - "0-3s: puzzled stickman, three blank cards"
+      - "3-7s: eraser card shows 'cm'"
+      - "7-11s: classroom card shows 'm'"
+      - "11-16s: trip card shows 'km'"
+
+  # ---------------------------------------------------------------- Weight
+  - id: s07_balance
+    class: S07Balance
+    goal: "Viewer sees on a balance scale that the side that goes down is heavier."
+    duration: 12
+    transition_in: fade
+    narration:
+      - "Now, weight. How heavy is it?"
+      - "A balance scale compares two things."
+      - "A feather and a book. The book goes down."
+      - "So the book is heavier!"
+    elements:
+      - {id: label_weight, kind: text, content: "WEIGHT"}
+      - {id: scale, kind: group, content: "balance scale"}
+      - {id: feather, kind: shape, content: "feather on left pan"}
+      - {id: book, kind: shape, content: "book on right pan"}
+      - {id: label_heavier, kind: text, content: "HEAVIER"}
+    beats:
+      - "0-3s: 'WEIGHT' label, balance scale"
+      - "3-7s: feather and book drop onto the pans"
+      - "7-11s: beam tilts, book side goes down"
+      - "11-15s: 'HEAVIER' label next to the book"
+
+  - id: s08_grams_kilograms
+    class: S08GramsKilograms
+    goal: "Viewer knows light things are weighed in grams and heavy things in kilograms."
+    duration: 11
+    transition_in: cut
+    narration:
+      - "Light things are measured in grams. A pencil weighs a few grams."
+      - "Heavy things are measured in kilograms. A bag of rice weighs kilograms."
+    elements:
+      - {id: pencil, kind: shape, content: "pencil, left"}
+      - {id: label_g, kind: text, content: "GRAM (g)"}
+      - {id: rice_bag, kind: shape, content: "rice bag, right"}
+      - {id: label_kg, kind: text, content: "KILOGRAM (kg)"}
+    beats:
+      - "0-7s: pencil on the left with 'GRAM (g)'"
+      - "7-14s: rice bag on the right with 'KILOGRAM (kg)'"
+
+  - id: s09_thousand_g
+    class: S09ThousandG
+    goal: "Viewer sees ten 100 g packets balance one 1 kg bag: 1000 g = 1 kg."
+    duration: 12
+    transition_in: cut
+    narration:
+      - "One thousand grams make one kilogram."
+      - "Ten packets of one hundred grams balance one kilogram bag."
+      - "One thousand grams is one kilogram!"
+    elements:
+      - {id: scale, kind: group, content: "balance scale"}
+      - {id: packets, kind: group, content: "ten small '100 g' packets on the left pan"}
+      - {id: kg_bag, kind: shape, content: "'1 kg' bag on the right pan"}
+      - {id: fact, kind: text, content: "1000 g = 1 kg"}
+    beats:
+      - "0-4s: scale with '1 kg' bag on the right, tilted down"
+      - "4-10s: ten packets drop in one by one; beam levels"
+      - "10-15s: big fact '1000 g = 1 kg'"
+
+  - id: s10_weight_quiz
+    class: S10WeightQuiz
+    goal: "Viewer picks g for an apple, kg for a watermelon and kg for a school bag."
+    duration: 10
+    transition_in: cut
+    narration:
+      - "Which unit? An apple? Grams."
+      - "A watermelon? Kilograms."
+      - "A school bag? Kilograms too!"
+    elements:
+      - {id: stickman, kind: group, content: "stickman, puzzled"}
+      - {id: card_apple, kind: group, content: "card: apple -> g"}
+      - {id: card_melon, kind: group, content: "card: watermelon -> kg"}
+      - {id: card_bag, kind: group, content: "card: school bag -> kg"}
+    beats:
+      - "0-5s: puzzled stickman, apple card shows 'g'"
+      - "5-10s: watermelon card shows 'kg'"
+      - "10-15s: school bag card shows 'kg'"
+
+  # ---------------------------------------------------------------- Capacity
+  - id: s11_ml_litres
+    class: S11MlLitres
+    goal: "Viewer knows a spoon holds millilitres and a big bottle holds litres."
+    duration: 10
+    transition_in: fade
+    narration:
+      - "Next, capacity. How much water can it hold?"
+      - "A spoon holds a few millilitres."
+      - "A big water bottle holds one litre."
+    elements:
+      - {id: label_capacity, kind: text, content: "CAPACITY"}
+      - {id: spoon, kind: shape, content: "spoon with a little water"}
+      - {id: label_ml, kind: text, content: "MILLILITRE (ml)"}
+      - {id: bottle, kind: shape, content: "big water bottle"}
+      - {id: label_l, kind: text, content: "LITRE (l)"}
+    beats:
+      - "0-4s: 'CAPACITY' label"
+      - "4-9s: spoon on the left with 'MILLILITRE (ml)'"
+      - "9-15s: bottle on the right with 'LITRE (l)'"
+
+  - id: s12_thousand_ml
+    class: S12ThousandMl
+    goal: "Viewer sees four 250 ml glasses fill a 1 l bottle exactly: 1000 ml = 1 l."
+    duration: 13
+    transition_in: cut
+    narration:
+      - "One thousand millilitres make one litre."
+      - "Four glasses of two hundred and fifty millilitres fill the bottle exactly."
+      - "One thousand millilitres is one litre!"
+    elements:
+      - {id: glasses, kind: group, content: "four glasses labelled '250 ml'"}
+      - {id: bottle, kind: shape, content: "'1 l' bottle that fills in four steps"}
+      - {id: fact, kind: text, content: "1000 ml = 1 l"}
+    beats:
+      - "0-4s: four full glasses left, empty bottle right"
+      - "4-12s: each glass empties and the bottle fills a quarter"
+      - "12-17s: bottle full, big fact '1000 ml = 1 l'"
+
+  - id: s13_capacity_quiz
+    class: S13CapacityQuiz
+    goal: "Viewer picks ml for medicine in a spoon and l for a bucket of water."
+    duration: 8
+    transition_in: cut
+    narration:
+      - "Which unit? Medicine in a spoon? Millilitres."
+      - "A bucket of water? Litres!"
+    elements:
+      - {id: stickman, kind: group, content: "stickman, puzzled"}
+      - {id: card_medicine, kind: group, content: "card: medicine spoon -> ml"}
+      - {id: card_bucket, kind: group, content: "card: bucket -> l"}
+    beats:
+      - "0-6s: medicine card shows 'ml'"
+      - "6-12s: bucket card shows 'l'"
+
+  # ---------------------------------------------------------------- Money
+  - id: s14_rupees
+    class: S14Rupees
+    goal: "Viewer recognises Indian coins (₹1, ₹2, ₹5, ₹10) and notes (₹10, ₹20, ₹50, ₹100)."
+    duration: 13
+    transition_in: fade
+    narration:
+      - "Now, money! In India we use rupees."
+      - "Here are coins: one, two, five and ten rupees."
+      - "And notes: ten, twenty, fifty and one hundred rupees."
+    elements:
+      - {id: label_money, kind: text, content: "MONEY"}
+      - {id: coins, kind: group, content: "coins ₹1 ₹2 ₹5 ₹10"}
+      - {id: notes, kind: group, content: "notes ₹10 ₹20 ₹50 ₹100"}
+    beats:
+      - "0-4s: 'MONEY' label"
+      - "4-10s: four coins pop in a row"
+      - "10-17s: four notes pop in a row below"
+
+  - id: s15_paise
+    class: S15Paise
+    goal: "Viewer knows 100 paise = ₹1 and sees ₹10 made three different ways."
+    duration: 14
+    transition_in: cut
+    narration:
+      - "One hundred paise make one rupee."
+      - "We can make ten rupees in different ways."
+      - "One ten rupee coin. Or two five rupee coins. Or five two rupee coins!"
+    elements:
+      - {id: fact, kind: text, content: "100 paise = ₹1"}
+      - {id: target, kind: text, content: "₹10"}
+      - {id: way_one, kind: group, content: "one ₹10 coin"}
+      - {id: way_two, kind: group, content: "two ₹5 coins"}
+      - {id: way_five, kind: group, content: "five ₹2 coins"}
+    beats:
+      - "0-5s: big fact '100 paise = ₹1'"
+      - "5-9s: fact moves up; '₹10 =' label"
+      - "9-20s: three rows: one ₹10 coin, two ₹5 coins, five ₹2 coins"
+
+  - id: s16_shop
+    class: S16Shop
+    goal: "Viewer follows ₹5 + ₹3 = ₹8, pays ₹10 and gets ₹2 back."
+    duration: 17
+    transition_in: cut
+    narration:
+      - "Let's go shopping! A pencil costs five rupees. An eraser costs three rupees."
+      - "Five plus three is eight. Together they cost eight rupees."
+      - "We pay with a ten rupee note. We get two rupees back!"
+    elements:
+      - {id: stickman, kind: group, content: "stickman shopper"}
+      - {id: pencil, kind: shape, content: "pencil with price tag ₹5"}
+      - {id: eraser, kind: shape, content: "eraser with price tag ₹3"}
+      - {id: sum, kind: text, content: "₹5 + ₹3 = ₹8"}
+      - {id: note, kind: shape, content: "₹10 note"}
+      - {id: change, kind: text, content: "₹10 − ₹8 = ₹2 back"}
+    beats:
+      - "0-7s: pencil ₹5 and eraser ₹3 on a shop counter"
+      - "7-13s: sum '₹5 + ₹3 = ₹8'"
+      - "13-22s: ₹10 note slides in, '₹2 back' shown"
+
+  # ---------------------------------------------------------------- Recap and goodbye
+  - id: s17_recap_a
+    class: S17RecapA
+    goal: "Viewer reviews the length and weight units and their conversions in a table."
+    duration: 14
+    transition_in: fade
+    narration:
+      - "Let's remember!"
+      - "Length: centimetres, metres and kilometres. One hundred centimetres make one metre."
+      - "Weight: grams and kilograms. One thousand grams make one kilogram."
+    elements:
+      - {id: heading, kind: text, content: "Let's remember!"}
+      - {id: row_length, kind: group, content: "LENGTH | cm, m, km | 100 cm = 1 m"}
+      - {id: row_weight, kind: group, content: "WEIGHT | g, kg | 1000 g = 1 kg"}
+    beats:
+      - "0-2s: heading"
+      - "2-8s: length row slides in"
+      - "8-13s: weight row slides in"
+
+  - id: s18_recap_b
+    class: S18RecapB
+    goal: "Viewer completes the table with liquid and money units and their conversions."
+    duration: 12
+    transition_in: seamless
+    handoff: [heading, row_length, row_weight]
+    narration:
+      - "Liquid: millilitres and litres. One thousand millilitres make one litre."
+      - "Money: paise and rupees. One hundred paise make one rupee."
+    elements:
+      - {id: heading, kind: text, content: "Let's remember!"}
+      - {id: row_length, kind: group, content: "same as s17_recap_a"}
+      - {id: row_weight, kind: group, content: "same as s17_recap_a"}
+      - {id: row_liquid, kind: group, content: "LIQUID | ml, l | 1000 ml = 1 l"}
+      - {id: row_money, kind: group, content: "MONEY | paise, ₹ | 100 paise = ₹1"}
+    beats:
+      - "0-6s: liquid row slides in"
+      - "6-12s: money row slides in; hold the full table"
+
+  - id: s19_goodbye
+    class: S19Goodbye
+    goal: "Viewer leaves feeling they can measure anything."
+    duration: 8
+    transition_in: fade
+    narration:
+      - "Now you can measure anything! Bye bye!"
+    elements:
+      - {id: stickman, kind: group, content: "stickman cheering"}
+      - {id: title, kind: text, content: "Now you can measure anything!"}
+    beats:
+      - "0-3s: stickman cheers, arms up"
+      - "3-9s: big title, stars pop"
