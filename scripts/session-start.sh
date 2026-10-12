@@ -15,4 +15,9 @@ if [ ! -x "$VENV/bin/studio" ]; then
 fi
 ln -sf "$VENV/bin/studio" /usr/local/bin/studio 2>/dev/null || true
 ln -sf "$VENV/bin/python" /usr/local/bin/studio-python 2>/dev/null || true
+# Put the venv first on PATH for this session's shell commands, so plain `pytest` and
+# `python` use the venv (the image ships a separate pytest in ~/.local/bin without pyyaml).
+if [ -n "${CLAUDE_ENV_FILE:-}" ]; then
+  echo "export PATH=\"$VENV/bin:\$PATH\"" >> "$CLAUDE_ENV_FILE"
+fi
 exit 0
