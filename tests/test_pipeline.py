@@ -360,6 +360,10 @@ def test_e2e_seamless_render_stitch(e2e_project):
     finals = DIRS["work"] / E2E / "final"
     expected = sum(seconds(finals / f"s0{i}.mp4") for i in (1, 2, 3)) - 0.5
     assert abs(seconds(out) - expected) < 0.1, (seconds(out), expected)
+    tl = json.loads((DIRS["videos"] / f"{E2E}.timeline.json").read_text())
+    assert [t["scene"] for t in tl] == ["s01", "s02", "s03"] and [t["fade_in"] for t in tl] == [False, False, True]
+    assert tl[0]["start"] == 0 and tl[0]["start"] < tl[1]["start"] < tl[2]["start"]
+    assert abs(tl[1]["start"] - tl[0]["end"]) < 1e-3 and abs(tl[2]["start"] - (tl[1]["end"] - 0.5)) < 0.05
 
     # cached: a second stitch encodes nothing; any speed level writes the same bytes
     first = out.read_bytes()
@@ -381,3 +385,7 @@ def test_e2e_seamless_render_stitch(e2e_project):
     # sources stay clean: everything generated went to the work and out dirs
     assert sorted(p.name for p in e2e_project.iterdir()) == ["scenes", "storyboard.yaml"]
     assert {p.name for p in (DIRS["work"] / E2E).iterdir()} >= {"build", "final", "review"}
+    # a re-render keeps the previous final for the review page's before/after view
+    assert not (finals / "s01.prev.mp4").exists()
+    assert studio("render", E2E, "--scene", "s01").returncode == 0
+    assert (finals / "s01.prev.mp4").exists() and (finals / "s01.mp4").exists()
