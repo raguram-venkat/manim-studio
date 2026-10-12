@@ -1,0 +1,211 @@
+1
+00:00:00,800 --> 00:00:02,059
+Hello, friends!
+
+2
+00:00:02,633 --> 00:00:06,004
+How long is a pencil? How heavy is a bag of rice?
+
+3
+00:00:06,600 --> 00:00:10,184
+How much water is in a bottle? How much money is a coin?
+
+4
+00:00:10,667 --> 00:00:11,819
+Let's measure!
+
+5
+00:00:11,967 --> 00:00:14,079
+First, length. How long is it?
+
+6
+00:00:14,867 --> 00:00:18,195
+We use a ruler. The small steps are centimetres.
+
+7
+00:00:18,967 --> 00:00:22,082
+The pencil starts at zero and ends at fifteen.
+
+8
+00:00:22,800 --> 00:00:26,747
+The pencil is fifteen centimetres long. Fifteen centimetres!
+
+9
+00:00:27,233 --> 00:00:29,238
+Big things are measured in metres.
+
+10
+00:00:29,833 --> 00:00:32,926
+A door is about two metres tall. Two metres!
+
+11
+00:00:35,233 --> 00:00:37,900
+One hundred centimetres make one metre.
+
+12
+00:00:38,500 --> 00:00:42,297
+Watch! One hundred small blocks join into one metre stick.
+
+13
+00:00:42,766 --> 00:00:45,283
+One hundred centimetres is one metre!
+
+14
+00:00:48,033 --> 00:00:51,510
+For long roads, like home to school, we use kilometres.
+
+15
+00:00:55,233 --> 00:00:56,854
+Which unit should we use?
+
+16
+00:00:58,333 --> 00:01:00,402
+An eraser? Centimetres.
+
+17
+00:01:01,000 --> 00:01:02,813
+A classroom? Metres.
+
+18
+00:01:03,400 --> 00:01:06,195
+A trip to Grandma's house? Kilometres!
+
+19
+00:01:06,733 --> 00:01:08,717
+Now, weight. How heavy is it?
+
+20
+00:01:09,300 --> 00:01:11,561
+A balance scale compares two things.
+
+21
+00:01:12,033 --> 00:01:14,700
+A feather and a book. The book goes down.
+
+22
+00:01:15,533 --> 00:01:16,984
+So the book is heavier!
+
+23
+00:01:18,733 --> 00:01:22,829
+Light things are measured in grams. A pencil weighs a few grams.
+
+24
+00:01:23,600 --> 00:01:28,421
+Heavy things are measured in kilograms. A bag of rice weighs kilograms.
+
+25
+00:01:30,533 --> 00:01:33,157
+One thousand grams make one kilogram.
+
+26
+00:01:33,633 --> 00:01:37,601
+Ten packets of one hundred grams balance one kilogram bag.
+
+27
+00:01:38,233 --> 00:01:40,793
+One thousand grams is one kilogram!
+
+28
+00:01:43,133 --> 00:01:45,373
+Which unit? An apple? Grams.
+
+29
+00:01:46,166 --> 00:01:48,278
+A watermelon? Kilograms.
+
+30
+00:01:48,866 --> 00:01:51,021
+A school bag? Kilograms too!
+
+31
+00:01:51,233 --> 00:01:54,220
+Next, capacity. How much water can it hold?
+
+32
+00:01:54,700 --> 00:01:56,855
+A spoon holds a few millilitres.
+
+33
+00:01:57,333 --> 00:01:59,744
+A big water bottle holds one litre.
+
+34
+00:02:02,033 --> 00:02:04,785
+One thousand millilitres make one litre.
+
+35
+00:02:05,266 --> 00:02:10,087
+Four glasses of two hundred and fifty millilitres fill the bottle exactly.
+
+36
+00:02:10,566 --> 00:02:13,254
+One thousand millilitres is one litre!
+
+37
+00:02:15,233 --> 00:02:18,454
+Which unit? Medicine in a spoon? Millilitres.
+
+38
+00:02:19,233 --> 00:02:21,345
+A bucket of water? Litres!
+
+39
+00:02:21,733 --> 00:02:24,442
+Now, money! In India we use rupees.
+
+40
+00:02:25,033 --> 00:02:28,340
+Here are coins: one, two, five and ten rupees.
+
+41
+00:02:28,933 --> 00:02:32,816
+And notes: ten, twenty, fifty and one hundred rupees.
+
+42
+00:02:34,733 --> 00:02:37,058
+One hundred paise make one rupee.
+
+43
+00:02:37,633 --> 00:02:40,065
+We can make ten rupees in different ways.
+
+44
+00:02:40,433 --> 00:02:46,150
+One ten rupee coin. Or two five rupee coins. Or five two rupee coins!
+
+45
+00:02:49,533 --> 00:02:55,250
+Let's go shopping! A pencil costs five rupees. An eraser costs three rupees.
+
+46
+00:02:55,933 --> 00:02:59,773
+Five plus three is eight. Together they cost eight rupees.
+
+47
+00:03:00,466 --> 00:03:04,050
+We pay with a ten rupee note. We get two rupees back!
+
+48
+00:03:05,233 --> 00:03:06,428
+Let's remember!
+
+49
+00:03:07,033 --> 00:03:12,985
+Length: centimetres, metres and kilometres. One hundred centimetres make one metre.
+
+50
+00:03:13,566 --> 00:03:18,323
+Weight: grams and kilograms. One thousand grams make one kilogram.
+
+51
+00:03:19,233 --> 00:03:24,225
+Liquid: millilitres and litres. One thousand millilitres make one litre.
+
+52
+00:03:24,800 --> 00:03:29,088
+Money: paise and rupees. One hundred paise make one rupee.
+
+53
+00:03:31,333 --> 00:03:33,936
+Now you can measure anything! Bye bye!
