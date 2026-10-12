@@ -18,7 +18,7 @@ TESTS = Path(__file__).resolve().parent
 REPO = TESTS.parent
 sys.path.insert(0, str(TESTS))
 
-from test_review_server import movie, proj  # noqa: E402,F401  (fixtures: a served demo project)
+from test_review_server import proj  # noqa: E402,F401  (fixture: a served demo project)
 
 NODE = shutil.which("node") or ("/opt/node22/bin/node" if Path("/opt/node22/bin/node").exists() else None)
 
@@ -33,6 +33,17 @@ def _playwright_dir() -> str | None:
     except (OSError, subprocess.TimeoutExpired):
         return None
     return root if root and (Path(root) / "playwright").exists() else None
+
+
+@pytest.fixture(scope="module")
+def movie(tmp_path_factory):
+    """Replaces test_review_server's H.264 movie: Playwright's bundled Chromium has no H.264 decoder (real
+    Chrome/Firefox do), so the browser test serves VP9/Opus in mp4. Everything else is the same demo project."""
+    p = tmp_path_factory.mktemp("media") / "m.mp4"
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i", "testsrc2=size=160x90:rate=30:duration=2",
+                    "-f", "lavfi", "-i", "sine=frequency=440:duration=2", "-c:v", "libvpx-vp9", "-deadline", "realtime",
+                    "-c:a", "libopus", "-shortest", str(p)], check=True)
+    return p
 
 
 @pytest.mark.skipif(not NODE, reason="needs node")
