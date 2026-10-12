@@ -130,8 +130,8 @@
 
   // ---- "at" strings ---------------------------------------------------------------------------
   var NUM = '(\\d+(?:\\.\\d+)?|\\.\\d+)';
-  var RE_RANGE = new RegExp('^\\s*' + NUM + '\\s*s?\\s*(?:-|–|—|to)\\s*' + NUM + '\\s*s?\\s*$', 'i');
-  var RE_ONE = new RegExp('^\\s*' + NUM + '\\s*s?\\s*$', 'i');
+  var RE_RANGE = new RegExp('^\\s*(?:at\\s*)?' + NUM + '\\s*s?\\s*(?:-|–|—|to)\\s*' + NUM + '\\s*s?\\s*$', 'i');
+  var RE_ONE = new RegExp('^\\s*(?:at\\s*)?' + NUM + '\\s*s?\\s*$', 'i');
   Core.parseRange = function (s) {
     if (typeof s === 'number') return num(s) && s >= 0 ? { a: s, b: s } : null;
     if (typeof s !== 'string') return null;
@@ -195,19 +195,30 @@
       return true;
     });
   };
-  Core.noteNeighbor = function (notes, scene, t, dir) {
-    var list = (notes || []).filter(function (n) {
-      return (!scene || n.scene === scene) && Core.parseRange(n.at);
-    }).map(function (n) { return { n: n, a: Core.parseRange(n.at).a }; });
-    if (!list.length) return null;
-    list.sort(function (x, y) { return x.a - y.a; });
-    var eps = 1e-3, i;
-    if (dir >= 0) {
-      for (i = 0; i < list.length; i++) if (list[i].a > t + eps) return list[i].n;
-      return list[0].n;
+  // Previous/next timed note in viewing order: by scene (in `order`, storyboard order), then time, then list
+  // position. Starts from `cur` (the note last jumped to) when the playhead is still on it, so notes at the same
+  // moment are all visited; otherwise from the playhead (`scene`, `t`). No wrap-around: null at either end.
+  // Without `order` it only looks inside `scene`.
+  Core.noteNeighbor = function (notes, scene, t, dir, order, cur) {
+    var SPAN = 1e6;  // sort key = scene index * SPAN + seconds (no scene is a million seconds long)
+    var key = function (sc, sec) { return (order ? order.indexOf(sc) * SPAN : 0) + sec; };
+    var list = (notes || []).map(function (n, i) { return { n: n, i: i, r: Core.parseRange(n.at) }; })
+      .filter(function (x) { return x.r && (order ? order.indexOf(x.n.scene) >= 0 : !scene || x.n.scene === scene); })
+      .map(function (x) { return { n: x.n, i: x.i, a: key(x.n.scene, x.r.a) }; });
+    list.sort(function (x, y) { return x.a - y.a || x.i - y.i; });
+    var eps = 1e-3, now = key(scene, t), i;
+    for (i = 0; i < list.length; i++) {
+      if (cur && list[i].n.id === cur && Math.abs(list[i].a - now) < 0.05) {
+        var j = i + (dir >= 0 ? 1 : -1);
+        return j >= 0 && j < list.length ? list[j].n : null;
+      }
     }
-    for (i = list.length - 1; i >= 0; i--) if (list[i].a < t - eps) return list[i].n;
-    return list[list.length - 1].n;
+    if (dir >= 0) {
+      for (i = 0; i < list.length; i++) if (list[i].a > now + eps) return list[i].n;
+      return null;
+    }
+    for (i = list.length - 1; i >= 0; i--) if (list[i].a < now - eps) return list[i].n;
+    return null;
   };
   Core.openCount = function (notes) {
     return (notes || []).filter(function (n) { return (n.status || 'open') === 'open'; }).length;

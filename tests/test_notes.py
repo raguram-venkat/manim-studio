@@ -33,7 +33,7 @@ OLD = textwrap.dedent("""\
 
 @pytest.mark.parametrize("s,want", [
     ("3.2-5.8s", (3.2, 5.8)), ("3.2s", (3.2, 3.2)), ("3.2 - 5.8", (3.2, 5.8)), ("5.8-3.2s", (3.2, 5.8)),
-    ("3.2s-5.8s", (3.2, 5.8)), ("3.2 – 5.8", (3.2, 5.8)), (" 4 ", (4.0, 4.0)), ("0-1.5s", (0.0, 1.5)),
+    ("3.2s-5.8s", (3.2, 5.8)), ("At 7s", (7.0, 7.0)), ("at 5 s", (5.0, 5.0)), ("at 3-4s", (3.0, 4.0)), ("3.2 – 5.8", (3.2, 5.8)), (" 4 ", (4.0, 4.0)), ("0-1.5s", (0.0, 1.5)),
     ("anim 7", None), ("beat 2", None), ("", None), (None, None), ("abc", None), ("-3-4", None), ("3..4", None),
 ])
 def test_parse_at(s, want):
@@ -139,3 +139,4 @@ def test_srt_to_vtt():
     vtt = N.srt_to_vtt("﻿1\r\n00:00:01,000 --> 00:00:02,500\r\nHello\r\n\r\n2\r\n00:00:03,000 --> 00:00:04,000\r\nBye\r\n")
     assert vtt.startswith("WEBVTT\n\n")
     assert "00:00:01.000 --> 00:00:02.500" in vtt and "," not in vtt and "\r" not in vtt
+

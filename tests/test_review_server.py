@@ -20,7 +20,7 @@ sys.path.insert(0, str(REPO))
 
 from studio import cli  # noqa: E402
 from studio.config import ProjectPaths  # noqa: E402
-from studio.review_server import make_server, parse_range  # noqa: E402
+from studio.review_server import QuietServer, make_server, parse_range  # noqa: E402
 from studio.schema import load_review, load_storyboard  # noqa: E402
 
 pytestmark = pytest.mark.skipif(not shutil.which("ffmpeg"), reason="needs ffmpeg")
@@ -354,3 +354,12 @@ def test_waveform_without_audio(proj):
                     "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", str(silent)], check=True)
     status, w = jreq(proj, "GET", "/api/waveform/s02_b")
     assert status == 200 and w["peaks"] == [] and w["duration"] > 0
+
+
+def test_dropped_connection_is_quiet(capsys):
+    """A browser resetting a kept-alive connection (video seek, reload) must not print a traceback."""
+    try:
+        raise ConnectionResetError(104, "Connection reset by peer")
+    except ConnectionResetError:
+        QuietServer.handle_error(None, None, ("127.0.0.1", 1))
+    assert capsys.readouterr().err == ""

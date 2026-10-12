@@ -62,7 +62,10 @@
       const opt = { method, headers: {} };
       if (body !== undefined) { opt.headers['Content-Type'] = 'application/json'; opt.body = JSON.stringify(body); }
       let r;
-      try { r = await fetch(path, opt); } catch (e) { toast('Network error: ' + e.message, true); throw e; }
+      try { r = await fetch(path, opt); } catch (e) {
+        toast("Can't reach the review server. Is `studio review --serve` still running? Restart it, then reload.", true);
+        throw e;
+      }
       if (!r.ok) {
         let msg = r.status + ' ' + r.statusText;
         try { const j = await r.json(); if (j && j.error) msg = j.error; } catch (_) { /* not json */ }
@@ -358,7 +361,7 @@
         h('div', { class: 'row' }, this.range),
         this.text,
         h('div', { class: 'row' }, this.type, this.prio,
-          p ? h('label', { class: 'inline', title: 'Grab the frame at the in mark' }, this.attach, 'frame') : null,
+          p ? h('label', { class: 'inline', title: 'Attach the frame at the in mark; after saving you can draw a box or arrow on it' }, this.attach, 'frame') : null,
           h('span', { style: 'flex:1' }), this.saveBtn),
         this.hint);
       this.range.addEventListener('input', () => this.updateHint());
@@ -414,7 +417,8 @@
       try {
         const created = await Store.mutate(Api.send('POST', '/api/notes', body));
         if (this.p && this.attach.checked && created && created.id && r.scene !== 'all') {
-          await Store.mutate(Api.send('POST', '/api/frame', { note_id: created.id, scene: r.scene, t: +(+r.t).toFixed(3), source: 'final' }));
+          const withFrame = await Store.mutate(Api.send('POST', '/api/frame', { note_id: created.id, scene: r.scene, t: +(+r.t).toFixed(3), source: 'final' }));
+          if (withFrame && withFrame.frame) Draw.open(withFrame);  // box the exact element straight away
         }
         this.text.value = '';
         toast('Note saved' + (created && created.anim ? ` (anim ${created.anim})` : ''));
@@ -504,7 +508,8 @@
         this.signoff.addEventListener('change', () => { this.signoff.blur(); signOff(sc.id, this.signoff.checked, this.signoff); });
         this.baBtn = btn('Before / after', 'Compare the previous render with the current one', () => BeforeAfter.open(this.scene), 'b-ba');
         head = h('div', { class: 'phead' },
-          h('h3', {}, sc.id), h('span', { class: 'badge' }, sc.cls || ''), h('span', { class: 'badge' }, sc.state || ''),
+          h('h3', {}, sc.id), h('span', { class: 'badge' }, sc.cls || ''), sc.state && sc.state !== 'passed'
+            ? h('span', { class: 'badge s-open', title: 'studio check is ' + sc.state + ' for this scene' }, 'check ' + sc.state) : null,
           h('span', { class: 'goal', title: sc.goal || '' }, sc.goal || ''),
           this.baBtn,
           h('label', { class: 'signoff', title: 'Looks good: sign this scene off' }, this.signoff, h('span', {}, 'signed off')));
@@ -956,8 +961,11 @@
       if (!p) return;
       const loc = p.local();
       if (!loc.scene) return;
-      const n = C.noteNeighbor(C.filterNotes(Store.notes, { status: Store.filters.status, type: Store.filters.type }), loc.scene, loc.t, dir);
-      if (!n) { toast('No timed notes in ' + loc.scene); return; }
+      const order = (P().scenes || []).map(s => s.id);
+      const n = C.noteNeighbor(C.filterNotes(Store.notes, { status: Store.filters.status, type: Store.filters.type }),
+        loc.scene, loc.t, dir, order, this.curNote);
+      if (!n) { toast(dir > 0 ? 'No more notes after this point' : 'No notes before this point'); return; }
+      this.curNote = n.id;
       if (p.kind === 'full') {
         const r = C.parseRange(n.at), off = C.localToFull(P().timeline || [], n.scene, 0);
         if (off === null) { this.jump(n); return; }

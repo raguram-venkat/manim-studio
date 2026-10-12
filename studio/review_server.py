@@ -727,12 +727,20 @@ ROUTES = {
 }
 
 
+class QuietServer(ThreadingHTTPServer):
+    daemon_threads = True
+
+    def handle_error(self, request, client_address):
+        # The browser dropping a connection (seeking a video, reload, closed tab) is routine, not an error.
+        if isinstance(sys.exc_info()[1], ConnectionError):
+            return
+        super().handle_error(request, client_address)
+
+
 def make_server(sb: Storyboard, paths: ProjectPaths, port: int = 0) -> ThreadingHTTPServer:
     """A ready server on 127.0.0.1 (port 0 = any free port; see .server_address). Call serve_forever() to run it."""
     handler = type("ProjectHandler", (Handler,), {"project": Project(sb, paths)})
-    server = ThreadingHTTPServer(("127.0.0.1", port), handler)
-    server.daemon_threads = True
-    return server
+    return QuietServer(("127.0.0.1", port), handler)
 
 
 def serve(sb: Storyboard, paths: ProjectPaths, port: int = 8765, open_browser: bool = True) -> int:

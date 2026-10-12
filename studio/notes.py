@@ -16,7 +16,7 @@ NOTE_FIELDS = ("id", "scene", "at", "anim", "type", "priority", "frame", "boxes"
 ALWAYS_WRITTEN = ("status", "reply")  # written even when empty, like hand-written files
 ID_RE = re.compile(r"^n_(\d+)$")
 _NUM = r"(\d+(?:\.\d+)?)"
-AT_RE = re.compile(rf"^{_NUM}\s*s?(?:\s*[-–—]\s*{_NUM}\s*s?)?$", re.I)
+AT_RE = re.compile(rf"^(?:at\s*)?{_NUM}\s*s?(?:\s*[-–—]\s*{_NUM}\s*s?)?$", re.I)
 ANIM_RE = re.compile(r"^anims?\s*(\d+)(?:\s*[-–—]\s*(\d+))?$", re.I)
 
 

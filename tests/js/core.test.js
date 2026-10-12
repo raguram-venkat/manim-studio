@@ -220,14 +220,41 @@ test('filterNotes', () => {
   assert.deepEqual(Core.filterNotes(NOTES, { scene: '', status: '', type: '' }).length, 5);
 });
 
-test('noteNeighbor sorts by range start and wraps', () => {
+test('noteNeighbor within one scene, no wrap-around', () => {
   assert.equal(Core.noteNeighbor(NOTES, 'a', 0, 1).id, 'n2');
   assert.equal(Core.noteNeighbor(NOTES, 'a', 1, 1).id, 'n1');
-  assert.equal(Core.noteNeighbor(NOTES, 'a', 3, 1).id, 'n2');   // wraps
+  assert.equal(Core.noteNeighbor(NOTES, 'a', 3, 1), null);        // last note: stop, don't wrap
   assert.equal(Core.noteNeighbor(NOTES, 'a', 3, -1).id, 'n2');
-  assert.equal(Core.noteNeighbor(NOTES, 'a', 0.5, -1).id, 'n1'); // wraps back
+  assert.equal(Core.noteNeighbor(NOTES, 'a', 0.5, -1), null);     // before the first note
   assert.equal(Core.noteNeighbor(NOTES, 'zzz', 0, 1), null);
   assert.equal(Core.noteNeighbor([], 'a', 0, 1), null);
+});
+
+test('noteNeighbor with a scene order is chronological across scenes', () => {
+  const order = ['s1', 's2', 's3'];
+  const notes = [
+    { id: 'late1', scene: 's1', at: 'At 7s' }, { id: 'x3a', scene: 's3', at: '5.00s' },
+    { id: 'early1', scene: 's1', at: '5.00-7.00s' }, { id: 'x3b', scene: 's3', at: '5.00s' },
+    { id: 'x3c', scene: 's3', at: '6s' }, { id: 'all', scene: 'all', at: '' },
+  ];
+  const walk = (dir, scene, t) => {
+    const seen = []; let cur = null;
+    for (;;) {
+      const n = Core.noteNeighbor(notes, scene, t, dir, order, cur);
+      if (!n) return seen;
+      seen.push(n.id); cur = n.id; scene = n.scene; t = Core.parseRange(n.at).a;
+    }
+  };
+  assert.deepEqual(walk(1, 's1', 0), ['early1', 'late1', 'x3a', 'x3b', 'x3c']);  // s1 7s comes before s3 5s
+  assert.deepEqual(walk(-1, 's3', 9), ['x3c', 'x3b', 'x3a', 'late1', 'early1']);
+  assert.equal(Core.noteNeighbor(notes, 's2', 3, 1, order).id, 'x3a');            // from between scenes
+  assert.equal(Core.noteNeighbor(notes, 's2', 3, -1, order).id, 'late1');
+});
+
+test('parseRange accepts a leading "at"', () => {
+  assert.deepEqual(Core.parseRange('At 7s'), { a: 7, b: 7 });
+  assert.deepEqual(Core.parseRange('at 5 s'), { a: 5, b: 5 });
+  assert.deepEqual(Core.parseRange('at 3-4s'), { a: 3, b: 4 });
 });
 
 test('openCount, progress, reviseCmd', () => {
