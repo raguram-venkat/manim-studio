@@ -1,6 +1,7 @@
 ---
 name: storyboard
 description: Stage 1 of manim-studio. Turn projects/<slug>/script.md into a validated storyboard.yaml draft for human review. Use when asked to storyboard, plan or outline a video project.
+model: opus
 ---
 
 Arguments: the project slug (folder under `projects/`). If missing, list `projects/` and ask which one.

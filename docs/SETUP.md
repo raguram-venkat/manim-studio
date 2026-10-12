@@ -40,7 +40,7 @@ The repo's `.claude/settings.json` hook (`scripts/session-start.sh`) installs th
 | Step | You | Agent / command |
 |---|---|---|
 | Create | `studio new attention-heads`, write `script.md` | |
-| Storyboard | | `/storyboard attention-heads` (use `/model opus` for this step) |
+| Storyboard | | `/storyboard attention-heads` (runs on the `opus` alias automatically) |
 | Review plan | edit `storyboard.yaml`, set `status: approved` | |
 | Build | | `/build-scenes attention-heads` (loops on `studio check`) |
 | Ship | | `/ship attention-heads` → `out/attention-heads.mp4` + `.srt` + review page |

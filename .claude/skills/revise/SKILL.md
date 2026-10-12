@@ -1,6 +1,7 @@
 ---
 name: revise
 description: Apply the human's review notes (projects/<slug>/review.yaml) to existing scenes in place, re-check only what changed, and mark each note done with a reply. Use when asked to revise, apply notes, apply feedback, or change part of an existing video.
+model: sonnet
 ---
 
 Arguments: project slug.
