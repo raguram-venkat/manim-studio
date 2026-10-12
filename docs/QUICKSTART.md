@@ -65,6 +65,9 @@ studio doctor                    # every line should say ok
 - No agent tokens needed for rendering: `studio render <slug> && studio stitch <slug> && studio review <slug>`.
 - Fix one moment fast: `studio timeline <slug> --scene <id>`, then `studio preview <slug> --scene <id> --anims 6-8`.
 - See where things stand: `studio status <slug>`.
+- Files somewhere else (repo in OneDrive, small disk, all videos in one folder)? Copy `.env.example` to `.env` and
+  set `STUDIO_WORK_DIR` / `STUDIO_OUT_DIR`; `studio config <slug>` shows the result. Per project:
+  `projects/<slug>/studio.env`. One-off: `--work-dir` / `--out-dir` on any command.
 - Stuck? The troubleshooting table at the end of [SETUP.md](SETUP.md).
 
 On OpenRouter, pick models that list tool calling on openrouter.ai, and a vision model if you want the agent to read

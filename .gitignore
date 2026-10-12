@@ -8,3 +8,5 @@ projects/*/final/
 projects/*/out/concat.txt
 projects/*/audio/
 projects/*/review/
+.env
+projects/*/studio.env

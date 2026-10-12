@@ -21,12 +21,14 @@ and fix what `studio` reports.
 Start here: [`docs/QUICKSTART.md`](docs/QUICKSTART.md) (one video, step by step, incl. OpenRouter), then
 [`docs/PARALLEL.md`](docs/PARALLEL.md) (several at once in cloud sessions). Full reference: `docs/SETUP.md` (local
 setup, cloud sessions, parallel runs, backend switching, review loop, continuity, narration).
+Folder locations (projects elsewhere, heavy files out of OneDrive, all videos in one folder): `.env.example`.
 
 ## Commands
 
 | Command | What it does |
 |---|---|
 | `studio doctor` | check manim, ffmpeg, LaTeX, fonts, voice engines |
+| `studio config [slug]` | where projects, heavy work folders, videos and caches go, and which setting decided it |
 | `studio new <slug>` | new project from templates |
 | `studio validate <slug>` | storyboard + review notes against the contract |
 | `studio fetch-voice` / `studio narrate <slug>` | download Kokoro / synthesize narration and compare to scene lengths |

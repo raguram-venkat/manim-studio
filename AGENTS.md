@@ -12,7 +12,8 @@ script.md --(1)--> storyboard.yaml --(human approves)--> scenes/*.py --(2: studi
 
 Project layout: `projects/<slug>/` holds `script.md`, `storyboard.yaml`, `review.yaml`, `scenes/<scene_id>.py`
 and optionally `scenes/common.py`. Generated folders (`build/`, `final/`, `out/`, `audio/`, `review/`) are written
-by `studio`; never edit them.
+by `studio`; never edit them. They may live outside the project folder: `studio config <slug>` prints where, and
+every `studio` output line shows the real path.
 
 If `studio` is not found, run `uv pip install -e .` (or `pip install -e .`) from the repo root, then `studio doctor`.
 
