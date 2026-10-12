@@ -35,7 +35,8 @@ import subprocess
 import sys
 from pathlib import Path
 
-from .config import REPO, Config, ProjectPaths, global_config_path
+from .config import REPO, STITCH_SPEEDS, Config, ProjectPaths, global_config_path
+from . import stitch
 from .lint import lint_scene
 from .schema import SceneSpec, Storyboard, StoryboardError, load_review, load_storyboard
 
@@ -210,16 +211,6 @@ def _frame_diff(a: Path, b: Path) -> float | None:
         return None
 
 
-def _probe(path: Path) -> dict:
-    out = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration:stream=codec_type,r_frame_rate",
-                          "-of", "json", str(path)], capture_output=True, text=True)
-    d = json.loads(out.stdout or "{}")
-    streams = d.get("streams", [])
-    fps = next((s["r_frame_rate"] for s in streams if s.get("codec_type") == "video"), "30/1")
-    return {"duration": float(d.get("format", {}).get("duration", 0)),
-            "audio": any(s.get("codec_type") == "audio" for s in streams), "fps": fps}
-
-
 # ---------------------------------------------------------------- contract checks
 
 def _contract(sb: Storyboard, scene: SceneSpec, report: dict) -> list[str]:
@@ -308,7 +299,8 @@ def cmd_doctor(_args) -> int:
 
 def cmd_config(args) -> int:
     rows = [("projects", CFG.projects_dir, CFG.settings["projects_dir"]),
-            ("cache", CFG.cache_dir, CFG.settings["cache_dir"])]
+            ("cache", CFG.cache_dir, CFG.settings["cache_dir"]),
+            ("stitch", f"speed {CFG.stitch_speed}", CFG.settings["stitch_speed"])]
     if args.slug:
         pp = _paths(args.slug)
         rows += [("source", pp.src, None),
@@ -532,53 +524,16 @@ def cmd_stitch(args) -> int:
         sys.exit(f"ERROR: final renders missing or stale ({'; '.join(problems)}). Run: studio render {sb.project}")
     out = _paths(sb).out
     out.mkdir(parents=True, exist_ok=True)
-    fs = sb.fade_seconds
-    probes = [_probe(final / f"{s.id}.mp4") for s in sb.scenes]
-    fps = probes[0]["fps"]
-
-    inputs: list[str] = []
-    filters: list[str] = []
-    for s in sb.scenes:
-        inputs += ["-i", str(final / f"{s.id}.mp4")]
-    n_inputs = len(sb.scenes)
-    audio_idx = {}
-    for i, p in enumerate(probes):  # silent audio for scenes without narration, so every segment has audio
-        if not p["audio"]:
-            audio_idx[i] = n_inputs
-            n_inputs += 1
-            inputs += ["-f", "lavfi", "-t", f"{p['duration']:.3f}", "-i", "anullsrc=r=48000:cl=stereo"]
-    for i, p in enumerate(probes):
-        d = p["duration"]
-        vf = f"[{i}:v]fps={fps},format=yuv420p,settb=AVTB,setpts=PTS-STARTPTS"
-        af = f"[{audio_idx.get(i, i)}:a]aresample=48000,aformat=channel_layouts=stereo,asetpts=PTS-STARTPTS,apad,atrim=0:{d:.3f}"
-        if i == 0 and sb.scenes[0].transition_in == "fade":
-            vf += f",fade=t=in:st=0:d={fs}"
-            af += f",afade=t=in:st=0:d={fs}"
-        filters += [f"{vf}[v{i}]", f"{af}[a{i}]"]
-
-    cur_v, cur_a, cur_len = "[v0]", "[a0]", probes[0]["duration"]
-    starts = [0.0]
-    for i in range(1, len(sb.scenes)):
-        d = probes[i]["duration"]
-        if sb.scenes[i].transition_in == "fade" and cur_len > fs and d > fs:
-            off = cur_len - fs
-            filters.append(f"{cur_v}[v{i}]xfade=transition=fade:duration={fs}:offset={off:.3f}[xv{i}]")
-            filters.append(f"{cur_a}[a{i}]acrossfade=d={fs}[xa{i}]")
-            starts.append(off)
-            cur_len = off + d
-        else:  # cut and seamless are both hard cuts; seamless was verified frame-identical by check
-            filters.append(f"{cur_v}{cur_a}[v{i}][a{i}]concat=n=2:v=1:a=1[xv{i}][xa{i}]")
-            starts.append(cur_len)
-            cur_len += d
-        cur_v, cur_a = f"[xv{i}]", f"[xa{i}]"
-
+    finals = [final / f"{s.id}.mp4" for s in sb.scenes]
+    probes = [stitch.probe(f) for f in finals]
+    pl = stitch.plan(finals, probes, [s.transition_in == "fade" for s in sb.scenes], sb.fade_seconds)
+    speed = stitch.choose_speed(CFG.stitch_speed, pl.width, pl.height, pl.fps, len(pl.pieces))
     target = _paths(sb).video
-    proc = _ffmpeg(*inputs, "-filter_complex", ";".join(filters), "-map", cur_v, "-map", cur_a,
-                   "-c:v", "libx264", "-crf", "18", "-preset", "medium", "-pix_fmt", "yuv420p",
-                   "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", str(target))
-    if proc.returncode != 0:
-        print(proc.stderr[-2000:])
+    ok, err = stitch.stitch(pl, target, _paths(sb).build / "_stitch", speed, log=lambda m: print(m, flush=True))
+    if not ok:
+        print(f"FAIL stitch: {err}")
         return 1
+    starts, cur_len = pl.starts, pl.total
 
     cues = []
     for s, st in zip(sb.scenes, starts):
@@ -741,11 +696,15 @@ def main(argv=None) -> int:
     sub.add_parser("doctor").set_defaults(fn=cmd_doctor)
     sub.add_parser("fetch-voice").set_defaults(fn=cmd_fetch_voice)
     p = sub.add_parser("config"); p.add_argument("slug", nargs="?"); p.set_defaults(fn=cmd_config)
-    for name, fn in (("new", cmd_new), ("validate", cmd_validate), ("stitch", cmd_stitch), ("status", cmd_status),
+    for name, fn in (("new", cmd_new), ("validate", cmd_validate), ("status", cmd_status),
                      ("notes", cmd_notes), ("review", cmd_review)):
         p = sub.add_parser(name)
         p.add_argument("slug")
         p.set_defaults(fn=fn)
+    p = sub.add_parser("stitch"); p.add_argument("slug")
+    p.add_argument("--speed", choices=STITCH_SPEEDS, help="low | safe | auto | max (default: STUDIO_STITCH_SPEED or auto); "
+                   "same output at every level, only the time and machine load change")
+    p.set_defaults(fn=cmd_stitch)
     p = sub.add_parser("narrate"); p.add_argument("slug"); p.add_argument("--scene"); p.set_defaults(fn=cmd_narrate)
     p = sub.add_parser("check")
     p.add_argument("slug"); p.add_argument("--scene", help="only this scene id")
@@ -766,7 +725,8 @@ def main(argv=None) -> int:
     p = sub.add_parser("timeline"); p.add_argument("slug"); p.add_argument("--scene", required=True); p.set_defaults(fn=cmd_timeline)
     args = ap.parse_args(argv)
     global CFG
-    CFG = Config({"projects_dir": args.projects_dir, "work_dir": args.work_dir, "out_dir": args.out_dir})
+    CFG = Config({"projects_dir": args.projects_dir, "work_dir": args.work_dir, "out_dir": args.out_dir,
+                  "stitch_speed": getattr(args, "speed", None)})
     _PATHS.clear()
     for w in CFG.warnings:
         print(f"warn {w}", file=sys.stderr)

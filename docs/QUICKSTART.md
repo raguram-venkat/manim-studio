@@ -65,6 +65,8 @@ studio doctor                    # every line should say ok
 - No agent tokens needed for rendering: `studio render <slug> && studio stitch <slug> && studio review <slug>`.
 - Fix one moment fast: `studio timeline <slug> --scene <id>`, then `studio preview <slug> --scene <id> --anims 6-8`.
 - See where things stand: `studio status <slug>`.
+- Machine struggling while stitching? `studio stitch <slug> --speed safe` (or `low`); in a hurry: `--speed max`.
+  Same video at every level; set a default with `STUDIO_STITCH_SPEED` in `.env`.
 - Files somewhere else (repo in OneDrive, small disk, all videos in one folder)? Copy `.env.example` to `.env` and
   set `STUDIO_WORK_DIR` / `STUDIO_OUT_DIR`; `studio config <slug>` shows the result. Per project:
   `projects/<slug>/studio.env`. One-off: `--work-dir` / `--out-dir` on any command.

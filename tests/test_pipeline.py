@@ -280,6 +280,13 @@ def e2e_project(tmp_path):
             narration: ["Then it moves."]
             elements: [{{id: dot, kind: shape}}]
             beats: [move]
+          - id: s03
+            class: S03
+            goal: g
+            duration: 3
+            transition_in: fade
+            elements: [{{id: box, kind: shape}}]
+            beats: [silent end]
     """))
     (root / "scenes" / "common.py").write_text("from manim import *\nfrom studio.lib import *\n"
                                                "def make_dot():\n    return tag(Dot(LEFT * 3, radius=0.3), 'dot')\n")
@@ -301,6 +308,12 @@ def e2e_project(tmp_path):
                 with self.narrate("Then it moves."):
                     self.play(d.animate.shift(RIGHT * 6), run_time=1)
                 self.wait(1)
+    """))
+    (root / "scenes" / "s03.py").write_text(head + textwrap.dedent("""
+        class S03(StudioScene):
+            def construct(self):
+                self.play(FadeIn(tag(Square(), 'box')), run_time=1)
+                self.wait(2)
     """))
     yield root
 
@@ -339,6 +352,26 @@ def test_e2e_seamless_render_stitch(e2e_project):
     r = studio("stitch", E2E)
     assert r.returncode == 0, r.stdout + r.stderr
     out = DIRS["videos"] / f"{E2E}.mp4"
+
+    # length: every final, minus one crossfade (s02 -> s03); s01 -> s02 is a seamless hard cut
+    def seconds(path, entry="format=duration"):
+        return float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", entry, "-of", "csv=p=0", str(path)],
+                                    capture_output=True, text=True).stdout.split()[0])
+    finals = DIRS["work"] / E2E / "final"
+    expected = sum(seconds(finals / f"s0{i}.mp4") for i in (1, 2, 3)) - 0.5
+    assert abs(seconds(out) - expected) < 0.1, (seconds(out), expected)
+
+    # cached: a second stitch encodes nothing; any speed level writes the same bytes
+    first = out.read_bytes()
+    r = studio("stitch", E2E, "--speed", "max")
+    assert "0 to encode" in r.stdout and out.read_bytes() == first, r.stdout
+    shutil.rmtree(DIRS["work"] / E2E / "build" / "_stitch")
+    r = studio("stitch", E2E, "--speed", "low")
+    assert r.returncode == 0 and out.read_bytes() == first, r.stdout + r.stderr
+    # a changed scene re-encodes only its own pieces: s03's body and the s02 -> s03 crossfade
+    os.utime(finals / "s03.mp4")
+    r = studio("stitch", E2E)
+    assert "2 to encode" in r.stdout and out.read_bytes() == first, r.stdout
     probe = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "stream=codec_type", "-of", "csv=p=0", str(out)],
                            capture_output=True, text=True).stdout.split()
     assert "video" in probe and "audio" in probe
