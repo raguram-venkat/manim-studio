@@ -45,7 +45,7 @@ studio doctor                    # every line should say ok
 | 3 | you | read `storyboard.yaml`, edit, set `status: approved`, `studio validate <slug>` | the plan is locked |
 | 4 | agent | `/clear` → `/build-scenes <slug>` (runs on sonnet by itself) | `scenes/*.py`, each passing `studio check` |
 | 5 | agent | `/ship <slug>` | `projects/<slug>/out/<slug>.mp4` + `.srt` + review page |
-| 6 | you | `xdg-open projects/<slug>/review/index.html`, add notes, **Copy**, paste under `notes:` in `review.yaml` | feedback |
+| 6 | you | `studio review <slug> --serve`: watch, mark in/out (`I`/`O`), loop the range, write the note (saved straight to `review.yaml`), sign off good scenes | feedback |
 | 7 | agent | `/revise <slug>` then `/ship <slug>` | only the changed scenes re-render |
 | 8 | you | `git add projects/<slug> && git commit -m "<slug>" && git push` | saved |
 
@@ -58,7 +58,10 @@ studio doctor                    # every line should say ok
 - Voice: `format.voice.engine` in the storyboard is `kokoro` (natural), `espeak` (robotic draft) or `none` (captions).
 - Models switch per skill (`model:` in each `.claude/skills/*/SKILL.md`): storyboard on opus, build/revise on sonnet.
   `/clear` before building: everything the build needs is in the files, so old chat is just paid-for context.
-- `review.yaml` (your notes, committed) is not the same as `review/` (the generated HTML page, gitignored).
+- `review.yaml` (your notes, committed) is not the same as `review/` (generated: page, frames, clips; gitignored).
+- Review page keys: `Space` play, `I`/`O` mark in/out, `←/→` one frame, `Shift+←/→` one second, `J/K/L` shuttle,
+  `P` loop the range, `[`/`]` previous/next note, `N` write a note. Notes made on the full video are saved against the
+  scene you're in, with scene-local times and the exact animation numbers (`anim`), so `/revise` knows what to change.
 - Everything after the agent is plain code: `scenes/*.py` + `storyboard.yaml` + this repo re-render the same mp4
   with `studio render <slug> && studio stitch <slug>`, no model involved.
 - Weak model struggling? One scene per request: `/build-scenes <slug> <scene_id>`.

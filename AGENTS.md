@@ -74,18 +74,26 @@ Work on ONE scene at a time, in storyboard order (seamless scenes need the previ
 
 1. `studio render <slug>` (final quality; only scenes that changed since their last final render).
 2. `studio stitch <slug>` -> `out/<slug>.mp4` (transitions + narration audio) and `.srt` captions.
-3. `studio review <slug>` -> `review/index.html` for the human. Report the mp4 path and total length.
+3. `studio review <slug>` -> `review/index.html` for the human. Report the mp4 path and total length, plus the review
+   state from `studio status <slug>`: open notes and scenes not yet signed off. The human reviews interactively with
+   `studio review <slug> --serve`: notes, sign-offs and accept/reopen are written straight into `review.yaml`.
 
 ## Stage 4: revise (when review.yaml has open notes)
 
-1. `studio notes <slug>`. Each note names a scene and optionally `at`: seconds, a beat, or "anim N"
-   (numbers from `studio timeline <slug> --scene <id>`).
+1. `studio notes <slug>`. Each note names a scene and optionally `at`: scene-local seconds ("3.20-5.80s"), a beat,
+   or "anim N" (numbers from `studio timeline <slug> --scene <id>`). Notes made in the review page also carry:
+   - `anim: "7-9"`: the exact animation numbers the range covers. Use it as the target
+     (`studio preview <slug> --scene <id> --anims 7-9`).
+   - `frame: frames/<id>.png` (in the project's work `review/` folder, see `studio config <slug>`): open it if you
+     can read images. `boxes` and `frames/<id>.annotated.png` mark the exact element the human means.
+   - `type` (timing/visual/text/narration/layout/other) and `priority` (must/nice): do `must` notes first.
 2. Change only what the note asks, in place. Content changes (text, numbers, narration, duration) also go into that
    scene's storyboard entry; keep `status: approved`.
 3. Iterate fast on the part you changed: `studio preview <slug> --scene <id> --anims A-B`.
 4. `studio check <slug> --stale` re-checks only scenes whose file, storyboard entry or library changed. If you changed
    the END of a scene that a `seamless` scene follows, also check that next scene.
-5. Set the note's `status: done` and a one-line `reply:` describing the change.
+5. Set the note's `status: done` and a one-line `reply:` describing the change. Never set `accepted` or `wontfix`,
+   never delete notes and never touch `signed_off`: those belong to the human.
 6. If asked: `studio render <slug>` (re-renders only changed scenes) and `studio stitch <slug>`.
 
 ## Never
