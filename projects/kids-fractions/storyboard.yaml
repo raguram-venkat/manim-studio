@@ -1,46 +1,365 @@
-# Storyboard contract. The agent drafts it from script.md; YOU review and edit it,
-# then change status to approved. `studio check` refuses to build scenes until then.
-#
-# Scene fields:
-#   id            snake_case; also the scene file name: scenes/<id>.py
-#   class         CamelCase Manim class name the scene file must define
-#   goal          ONE sentence: what the viewer understands after this scene
-#   duration      target seconds; check fails if the render is off by more than max(2s, 30%)
-#   narration     spoken lines (a list, one per sentence). Each must be spoken in the scene with
-#                 `with self.narrate("...")`. With voice engine none they only become captions/timing.
-#   elements      everything that must appear on screen; the scene calls tag(mob, "<id>") on each
-#   beats         ordered list of what happens, with rough timings
-#   transition_in how this scene starts relative to the previous one:
-#                   cut       hard cut (default)
-#                   fade      crossfade of format.fade_seconds (first scene: fade from black)
-#                   seamless  continues the previous scene's picture exactly; list the carried-over
-#                             element ids in `handoff`. check verifies they don't jump and the frames match.
-#   handoff       element ids shared with the previous scene (only with seamless)
-#   constraints   optional extra rules for this scene only
+# Storyboard for the kids-fractions video (ages 7-9). See templates/storyboard.yaml for field docs.
+# Style for every scene (from script.md): dark background, bright colours (yellow, cyan, pink, green, orange),
+# thick outlines, big rounded shapes, large text. Every narration line is also a caption.
+# Big keyword labels sit NEXT TO the pictures and stay while discussed. Words come first, then the fraction label.
+# Fraction labels are MathTex \frac{a}{b} everywhere (format.latex: true).
+# The stickman mascot comes from scenes/common.py.
 
-project: kids-fractions          # must equal the folder name
-title: "Working title"
-status: draft                  # draft -> approved (human only)
+project: kids-fractions
+title: "Fractions: Halves, Thirds and Quarters"
+status: approved
 format:
-  quality_final: m             # l=480p15  m=720p30  h=1080p60  k=4K
-  latex: false                 # true only if you have LaTeX installed and need MathTex
+  quality_final: m
+  latex: true
   background: "#0f1117"
   fade_seconds: 0.5
   voice:
-    engine: kokoro             # none | espeak | kokoro   (kokoro: pip install kokoro-onnx; studio fetch-voice)
-    voice: af_heart            # kokoro voice id (af_*, am_*, bf_*, bm_* ...)
-    speed: 1.0
+    engine: kokoro
+    voice: af_heart
+    speed: 0.85
 
 scenes:
-  - id: s01_intro
-    class: S01Intro
-    goal: "Viewer knows what problem this video solves."
-    duration: 6
+  - id: s01_hello
+    class: S01Hello
+    goal: "Viewer meets the stickman and the problem: share one roti fairly with a friend."
+    duration: 12
     transition_in: fade
     narration:
-      - "One sentence the viewer hears."
+      - "Hello, friends!"
+      - "I have one round roti."
+      - "My friend wants some too."
+      - "How do we share it fairly?"
     elements:
-      - {id: title, kind: text, content: "Title on screen"}
+      - {id: title, kind: text, content: "Fractions"}
+      - {id: stickman, kind: group, notes: "mascot from common.py; waves"}
+      - {id: friend, kind: group, notes: "second stickman, different colour"}
+      - {id: roti, kind: shape, content: "one round roti"}
+      - {id: question, kind: text, content: "Share it fairly?"}
     beats:
-      - "0-2s: title writes in"
-      - "2-6s: hold while the line is spoken"
+      - "0-3s: title, stickman fades in and waves"
+      - "3-6s: roti appears between stickman and friend"
+      - "6-9s: friend appears"
+      - "9-13s: stickman looks puzzled, 'Share it fairly?' label"
+
+  - id: s02_equal_cut
+    class: S02EqualCut
+    goal: "Viewer sees the roti cut into two EQUAL parts and that equal parts are fair."
+    duration: 12
+    transition_in: cut
+    narration:
+      - "Let's cut the roti into two equal parts."
+      - "Both parts are the same size."
+      - "Equal parts. That is fair!"
+    elements:
+      - {id: stickman, kind: group}
+      - {id: roti, kind: shape, content: "roti made of two equal half sectors"}
+      - {id: cut_line, kind: shape, content: "line through the centre"}
+      - {id: equal_label, kind: text, content: "EQUAL PARTS"}
+    beats:
+      - "0-4s: cut line draws through the centre"
+      - "4-8s: halves slide apart, one laid over the other to show same size"
+      - "8-13s: 'EQUAL PARTS' label, stickman points"
+
+  - id: s03_unfair
+    class: S03Unfair
+    goal: "Viewer sees that an unequal cut does not make halves."
+    duration: 12
+    transition_in: cut
+    narration:
+      - "Now look at this cut."
+      - "One part is big. One part is small."
+      - "Not equal, so not halves!"
+    elements:
+      - {id: stickman, kind: group, notes: "shakes his head"}
+      - {id: unfair_roti, kind: shape, content: "roti cut off-centre into a big and a small piece"}
+      - {id: big_label, kind: text, content: "big"}
+      - {id: small_label, kind: text, content: "small"}
+      - {id: not_equal, kind: text, content: "NOT EQUAL"}
+      - {id: cross, kind: shape, content: "red cross"}
+    beats:
+      - "0-3s: roti with an off-centre cut"
+      - "3-8s: pieces slide apart, 'big' and 'small' labels"
+      - "8-13s: red cross, 'NOT EQUAL', stickman shakes head"
+
+  - id: s04_one_half
+    class: S04OneHalf
+    goal: "Viewer learns the name one half and its label 1/2: one part out of two equal parts."
+    duration: 12
+    transition_in: cut
+    narration:
+      - "Each equal part is called one half."
+      - "One half. We write it like this."
+      - "One part out of two equal parts."
+    elements:
+      - {id: roti, kind: shape, content: "roti in two equal halves, one highlighted"}
+      - {id: half_word, kind: text, content: "one half"}
+      - {id: half_label, kind: math, content: "\\frac{1}{2}"}
+      - {id: meaning, kind: text, content: "1 part out of 2 equal parts"}
+    beats:
+      - "0-4s: one half of the roti glows, words 'one half' appear"
+      - "4-9s: label 1/2 writes in under the words"
+      - "9-14s: '1 part out of 2 equal parts' appears"
+
+  - id: s05_half_shapes
+    class: S05HalfShapes
+    goal: "Viewer sees halves of a square, a circle and a rectangle."
+    duration: 15
+    transition_in: cut
+    narration:
+      - "Shapes can be cut into two equal parts too."
+      - "A square, cut down the middle."
+      - "A circle, cut across."
+      - "A rectangle, cut corner to corner."
+      - "Each part is one half."
+    elements:
+      - {id: square_halves, kind: shape, content: "square split by a vertical line, halves yellow and cyan"}
+      - {id: circle_halves, kind: shape, content: "circle split horizontally, halves pink and green"}
+      - {id: rect_halves, kind: shape, content: "rectangle split along a diagonal, halves orange and cyan"}
+      - {id: half_tags, kind: group, content: "\\frac{1}{2} under each shape"}
+    beats:
+      - "0-4s: heading line spoken"
+      - "4-7s: square appears and is cut, halves coloured"
+      - "7-10s: circle appears and is cut"
+      - "10-13s: rectangle appears and is cut"
+      - "13-15s: 1/2 label under each shape"
+
+  - id: s06_thirds
+    class: S06Thirds
+    goal: "Viewer learns one third: a chocolate bar cut into 3 equal pieces for 3 friends."
+    duration: 13
+    transition_in: fade
+    narration:
+      - "Three friends share a chocolate bar."
+      - "We cut it into three equal pieces."
+      - "Each piece is one third."
+      - "One third!"
+    elements:
+      - {id: friends3, kind: group, content: "three small stickmen"}
+      - {id: choc_bar, kind: shape, content: "chocolate bar of 3 equal pieces"}
+      - {id: third_word, kind: text, content: "one third"}
+      - {id: third_label, kind: math, content: "\\frac{1}{3}"}
+    beats:
+      - "0-4s: three friends and the bar appear"
+      - "4-8s: two cut lines, pieces separate slightly"
+      - "8-12s: one piece glows, words 'one third' appear"
+      - "12-15s: label 1/3 writes in"
+
+  - id: s07_quarters
+    class: S07Quarters
+    goal: "Viewer learns one quarter: a pizza cut into 4 equal slices for 4 friends."
+    duration: 13
+    transition_in: cut
+    narration:
+      - "Now four friends share a pizza."
+      - "We cut it into four equal slices."
+      - "Each slice is one quarter."
+      - "One quarter!"
+    elements:
+      - {id: friends4, kind: group, content: "four small stickmen"}
+      - {id: pizza, kind: shape, content: "pizza of 4 equal sectors"}
+      - {id: quarter_word, kind: text, content: "one quarter"}
+      - {id: quarter_label, kind: math, content: "\\frac{1}{4}"}
+    beats:
+      - "0-4s: four friends and a whole pizza"
+      - "4-8s: two cut lines make 4 equal slices"
+      - "8-12s: one slice pops out, words 'one quarter'"
+      - "12-15s: label 1/4 writes in"
+
+  - id: s08_two_quarters
+    class: S08TwoQuarters
+    goal: "Viewer sees two quarters coloured looks the same as one half."
+    duration: 12
+    transition_in: cut
+    narration:
+      - "Let's colour two quarters of the pizza."
+      - "Two quarters."
+      - "Look! It is the same as one half."
+    elements:
+      - {id: pizza, kind: shape, content: "pizza of 4 equal slices, 2 coloured"}
+      - {id: half_pizza, kind: shape, content: "same-size pizza in 2 equal halves, 1 coloured"}
+      - {id: two_quarters_word, kind: text, content: "two quarters"}
+      - {id: two_quarters_label, kind: math, content: "\\frac{2}{4}"}
+      - {id: same_label, kind: text, content: "same as one half"}
+    beats:
+      - "0-5s: pizza, two slices fill with colour"
+      - "5-9s: words 'two quarters', then 2/4"
+      - "9-15s: a same-size half pizza appears beside it, 'same as one half'"
+
+  - id: s09_three_quarters
+    class: S09ThreeQuarters
+    goal: "Viewer sees three quarters: 3 of 4 equal slices coloured."
+    duration: 11
+    transition_in: cut
+    narration:
+      - "Now colour three quarters."
+      - "Three slices out of four equal slices."
+      - "Three quarters!"
+    elements:
+      - {id: pizza, kind: shape, content: "pizza of 4 equal slices, 3 coloured"}
+      - {id: three_quarters_word, kind: text, content: "three quarters"}
+      - {id: three_quarters_label, kind: math, content: "\\frac{3}{4}"}
+      - {id: stickman, kind: group, notes: "points at the pizza"}
+    beats:
+      - "0-4s: slices colour one by one, 1, 2, 3"
+      - "4-9s: words 'three quarters'"
+      - "9-13s: label 3/4 writes in"
+
+  - id: s10_quiz
+    class: S10Quiz
+    goal: "Viewer is asked which fraction of a square is coloured."
+    duration: 11
+    transition_in: fade
+    narration:
+      - "Look at this square."
+      - "It has four equal parts. One part is coloured."
+      - "Which fraction is coloured?"
+    elements:
+      - {id: quiz_square, kind: shape, content: "square split into 4 equal small squares, 1 coloured"}
+      - {id: stickman, kind: group, notes: "puzzled"}
+      - {id: question, kind: text, content: "Which fraction?"}
+    beats:
+      - "0-3s: square appears"
+      - "3-8s: grid lines draw, one part fills"
+      - "8-12s: stickman puzzled, 'Which fraction?'"
+
+  - id: s11_quiz_answer
+    class: S11QuizAnswer
+    goal: "Viewer gets the answer: one quarter."
+    duration: 9
+    transition_in: cut
+    narration:
+      - "It is one quarter!"
+      - "One part out of four equal parts."
+    elements:
+      - {id: quiz_square, kind: shape}
+      - {id: stickman, kind: group, notes: "cheers"}
+      - {id: answer_word, kind: text, content: "one quarter"}
+      - {id: answer_label, kind: math, content: "\\frac{1}{4}"}
+    beats:
+      - "0-5s: words 'one quarter', then 1/4; stickman cheers"
+      - "5-11s: hold"
+
+  - id: s12_compare
+    class: S12Compare
+    goal: "Viewer compares one half and one quarter of same-size pizzas: one half is bigger."
+    duration: 14
+    transition_in: fade
+    narration:
+      - "Here are two pizzas of the same size."
+      - "One has two equal parts. One has four equal parts."
+      - "Put one half next to one quarter."
+      - "One half is bigger!"
+    elements:
+      - {id: pizza_halves, kind: shape, content: "pizza in 2 equal halves"}
+      - {id: pizza_quarters, kind: shape, content: "same-size pizza in 4 equal quarters"}
+      - {id: half_tag, kind: math, content: "\\frac{1}{2}"}
+      - {id: quarter_tag, kind: math, content: "\\frac{1}{4}"}
+      - {id: bigger_label, kind: text, content: "one half is BIGGER"}
+    beats:
+      - "0-4s: two same-size pizzas side by side"
+      - "4-8s: cut lines, halves and quarters"
+      - "8-12s: one half and one quarter slide down side by side with labels"
+      - "12-15s: 'one half is BIGGER'"
+
+  - id: s13_why
+    class: S13Why
+    goal: "Viewer sees that more equal parts means smaller parts."
+    duration: 13
+    transition_in: cut
+    narration:
+      - "Why? The more equal parts we cut, the smaller each part gets."
+      - "Two parts. Three parts. Four parts."
+      - "The slices get smaller!"
+    elements:
+      - {id: pizza2, kind: shape, content: "pizza cut into 2 equal parts, one slice coloured"}
+      - {id: pizza3, kind: shape, content: "same pizza size cut into 3 equal parts, one coloured"}
+      - {id: pizza4, kind: shape, content: "same pizza size cut into 4 equal parts, one coloured"}
+      - {id: smaller_label, kind: text, content: "more parts = smaller parts"}
+    beats:
+      - "0-6s: three same-size pizzas appear in a row"
+      - "6-11s: each is cut, 2, 3, 4, one slice coloured each"
+      - "11-15s: 'more parts = smaller parts' label"
+
+  - id: s14_order
+    class: S14Order
+    goal: "Viewer sees one half > one third > one quarter on three bars of the same length."
+    duration: 13
+    transition_in: cut
+    narration:
+      - "Here are three bars of the same length, cut into equal parts."
+      - "One half is bigger than one third."
+      - "One third is bigger than one quarter."
+    elements:
+      - {id: bar_halves, kind: shape, content: "bar in 2 equal parts, first coloured"}
+      - {id: bar_thirds, kind: shape, content: "same-length bar in 3 equal parts, first coloured"}
+      - {id: bar_quarters, kind: shape, content: "same-length bar in 4 equal parts, first coloured"}
+      - {id: bar_labels, kind: group, content: "\\frac{1}{2}, \\frac{1}{3}, \\frac{1}{4} next to the bars"}
+      - {id: order_label, kind: math, content: "\\frac{1}{2} > \\frac{1}{3} > \\frac{1}{4}"}
+    beats:
+      - "0-5s: three bars appear left-aligned, cut into 2, 3, 4"
+      - "5-10s: first parts coloured, labels; half vs third compared"
+      - "10-15s: third vs quarter, order line 1/2 > 1/3 > 1/4"
+
+  - id: s15_same_size
+    class: S15SameSize
+    goal: "Viewer learns to compare fractions only when the wholes are the same size."
+    duration: 14
+    transition_in: fade
+    narration:
+      - "Be careful!"
+      - "This is half of a tiny pizza. This is a quarter of a huge pizza."
+      - "Not fair to compare!"
+      - "Compare only when the wholes are the same size."
+    elements:
+      - {id: tiny_pizza, kind: shape, content: "tiny pizza in 2 equal halves, one coloured"}
+      - {id: huge_pizza, kind: shape, content: "huge pizza in 4 equal quarters, one coloured"}
+      - {id: not_fair, kind: text, content: "Not fair to compare!"}
+      - {id: stickman, kind: group, notes: "shakes his head"}
+      - {id: rule_label, kind: text, content: "SAME SIZE wholes"}
+    beats:
+      - "0-3s: stickman, 'Be careful!'"
+      - "3-8s: tiny and huge pizzas, one part coloured each"
+      - "8-11s: 'Not fair to compare!', stickman shakes head"
+      - "11-15s: 'SAME SIZE wholes' label"
+
+  - id: s16_recap
+    class: S16Recap
+    goal: "Viewer remembers the four key ideas."
+    duration: 12
+    transition_in: fade
+    narration:
+      - "Let's remember."
+      - "A fraction means equal parts."
+      - "Halves, thirds and quarters."
+      - "More parts means smaller parts."
+    elements:
+      - {id: recap_title, kind: text, content: "Remember"}
+      - {id: recap_equal, kind: text, content: "EQUAL parts"}
+      - {id: recap_fracs, kind: group, content: "small pies with 1/2, 1/3, 1/4"}
+      - {id: recap_smaller, kind: text, content: "more parts = smaller parts"}
+      - {id: stickman, kind: group}
+    beats:
+      - "0-3s: 'Remember' title, stickman"
+      - "3-7s: 'EQUAL parts'"
+      - "7-11s: three small pies with labels"
+      - "11-15s: 'more parts = smaller parts'"
+
+  - id: s17_goodbye
+    class: S17Goodbye
+    goal: "Viewer sees the roti shared fairly and the stickman says goodbye."
+    duration: 11
+    transition_in: fade
+    narration:
+      - "Now we can share the roti fairly."
+      - "One half for me. One half for my friend."
+      - "Hooray! Bye bye!"
+    elements:
+      - {id: stickman, kind: group, notes: "cheers"}
+      - {id: friend, kind: group}
+      - {id: roti, kind: shape, content: "roti in two equal halves"}
+      - {id: half_tags, kind: group, content: "\\frac{1}{2} by each half"}
+      - {id: bye, kind: text, content: "Bye bye!"}
+    beats:
+      - "0-4s: roti cut into equal halves between the two stickmen"
+      - "4-9s: each half slides to a stickman, 1/2 by each"
+      - "9-13s: both cheer, 'Bye bye!'"
