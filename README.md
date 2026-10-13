@@ -75,7 +75,7 @@ Not judged automatically: pacing, aesthetics, whether it teaches well. That's th
 | `projects/binary-search/` | example: Kokoro narration, fade in, seamless handoff, crossfade, a resolved review note |
 | `projects/gradient-descent/` | example: LaTeX, axes, captions-only narration, crossfade |
 | `scripts/` | local + cloud setup, session hook, fan-out, collect, backend wrappers |
-| `tests/` | 14 tests incl. an end-to-end seamless project; run after changing thresholds |
+| `tests/` | unit + end-to-end tests (seamless project, stitch, review server, review page in a browser); run `pytest -q` after any change |
 
 Pinned to Manim Community 0.22.0. To upgrade, bump it in `pyproject.toml`, then run `pytest` and
 `studio check <slug>` on the example projects.
