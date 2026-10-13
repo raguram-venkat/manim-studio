@@ -1,4 +1,4 @@
-// Dev/test harness: serves studio/review_ui and an in-memory implementation of docs/REVIEW_API.md.
+// Dev/test harness: serves studio/review_ui and an in-memory implementation of docs/design/REVIEW_API.md.
 //
 //   MEDIA_DIR=/tmp/media PORT=8799 [SCENES=40] node tests/js/fake_api.mjs
 //

@@ -21,7 +21,7 @@ is listed here.
 3. In the repo: `claude` → `/remote-env` → make it the default for `claude --cloud`.
 4. Smoke test: start a cloud session on the repo and send `Run studio doctor and pytest -q`.
 
-Details: [SETUP.md](SETUP.md) sections 2, 3 and 5.
+Details: [SETUP.md](SETUP.md) sections 2 and 3.
 
 ## Each batch
 

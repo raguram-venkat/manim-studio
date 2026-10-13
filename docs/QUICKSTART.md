@@ -1,6 +1,6 @@
 # Quickstart: one video, on your machine
 
-From an idea to `projects/<slug>/out/<slug>.mp4`. `<slug>` is the project's folder name: short, lowercase, hyphens
+From an idea to `projects/<slug>/out/<slug>.mp4` (by default; `.env` can move it, see `studio config <slug>`). `<slug>` is the project's folder name: short, lowercase, hyphens
 (`pythagoras`, `greens-theorem`). Making several at once in the cloud? Read this, then [PARALLEL.md](PARALLEL.md).
 
 ## 0. Once per machine (from a bare install)

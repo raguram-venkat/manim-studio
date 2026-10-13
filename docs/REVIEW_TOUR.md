@@ -72,9 +72,9 @@ Status flow: `open` (you) → `done` with a one-line reply (agent) → `accepted
 | 1 | Tool | Rectangle or arrow. |
 | 2 | Undo | Remove the last mark. |
 | 3 | Save | Stores the marks on the note (`boxes`, plus an annotated PNG) so the agent sees exactly which element you mean. |
+| 4 | Canvas | Drag on the frame to draw. |
 
 The dialog opens by itself after you save a note with **frame** ticked. To reopen it later, click the frame thumbnail or **Draw** on the note card.
-| 4 | Canvas | Drag on the frame to draw. |
 
 ## Keyboard
 

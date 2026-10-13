@@ -1,4 +1,4 @@
-/* manim-studio interactive review: all DOM code. Design: docs/REVIEW_FRONTEND.md, API: docs/REVIEW_API.md. */
+/* manim-studio interactive review: all DOM code. Design: docs/design/REVIEW_FRONTEND.md, API: docs/design/REVIEW_API.md. */
 (function () {
   'use strict';
   const C = window.Core;
