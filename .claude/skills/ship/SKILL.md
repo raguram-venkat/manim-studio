@@ -7,5 +7,6 @@ Arguments: project slug.
 
 1. `studio status <slug>`: every scene must show "check PASSED". If not, say which ones and stop.
 2. `studio render <slug>` then `studio stitch <slug>`.
-3. In a cloud session, commit `projects/<slug>/out/` to the session branch.
-4. Report the mp4 path and total length in one line.
+3. `studio review <slug>` so the review page shows the new video.
+4. In a cloud session, commit `projects/<slug>/out/` to the session branch.
+5. Report in two lines: the mp4 path and total length; then the review state from `studio status <slug>` (open notes, scenes not signed off yet). Suggest `studio review <slug> --serve` for the human's next pass.

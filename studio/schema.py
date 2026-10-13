@@ -23,6 +23,9 @@ QUALITIES = ("l", "m", "h", "k")  # manim -ql / -qm / -qh / -qk
 TRANSITIONS = ("cut", "fade", "seamless")
 VOICE_ENGINES = ("none", "espeak", "kokoro")
 NOTE_STATUSES = ("open", "done", "accepted", "wontfix")
+NOTE_TYPES = ("timing", "visual", "text", "narration", "layout", "other")
+NOTE_PRIORITIES = ("must", "nice")
+BOX_KINDS = ("rect", "arrow")
 ELEMENT_KINDS = (
     "text",      # Text / caption / title
     "math",      # MathTex (needs LaTeX)
@@ -291,6 +294,35 @@ class Note:
     at: str = ""
     status: str = "open"
     reply: str = ""
+    id: str = ""          # n_0001..., assigned by the review server on its first write
+    anim: str = ""        # animation numbers the `at` range overlaps, e.g. "7-9"
+    type: str = ""        # one of NOTE_TYPES
+    priority: str = ""    # one of NOTE_PRIORITIES
+    frame: str = ""       # snapshot, relative to the work review/ folder
+    boxes: list = field(default_factory=list)  # [{kind: rect|arrow, x0, y0, x1, y1}] in 0..1 frame coordinates
+
+
+def note_field_errors(n: dict, where: str) -> list[str]:
+    """Errors in a note's optional fields (shared by load_review and the review server)."""
+    errors = []
+    for key in ("at", "anim", "id", "frame", "reply"):
+        if n.get(key) not in (None, "") and not isinstance(n[key], (str, int, float)):
+            errors.append(f"{where}.{key}: must be a string")
+    if n.get("type") not in (None, "") and n["type"] not in NOTE_TYPES:
+        errors.append(f"{where}.type: one of {NOTE_TYPES}")
+    if n.get("priority") not in (None, "") and n["priority"] not in NOTE_PRIORITIES:
+        errors.append(f"{where}.priority: one of {NOTE_PRIORITIES}")
+    if n.get("status", "open") not in NOTE_STATUSES:
+        errors.append(f"{where}.status: one of {NOTE_STATUSES}")
+    boxes = n.get("boxes")
+    if boxes not in (None, ""):
+        ok = isinstance(boxes, list) and all(
+            isinstance(b, dict) and b.get("kind") in BOX_KINDS
+            and all(isinstance(b.get(c), (int, float)) and not isinstance(b.get(c), bool) for c in ("x0", "y0", "x1", "y1"))
+            for b in boxes)
+        if not ok:
+            errors.append(f"{where}.boxes: list of {{kind: rect|arrow, x0, y0, x1, y1}} (numbers 0..1)")
+    return errors
 
 
 def load_review(project_dir: Path, sb: Storyboard | None = None) -> list[Note]:
@@ -302,6 +334,9 @@ def load_review(project_dir: Path, sb: Storyboard | None = None) -> list[Note]:
     except yaml.YAMLError as e:
         raise StoryboardError([f"{path}: YAML syntax error: {e}"])
     errors, notes = [], []
+    signed = raw.get("signed_off") or []
+    if not isinstance(signed, list) or not all(isinstance(x, str) for x in signed):
+        errors.append("review.signed_off: list of scene ids")
     for i, n in enumerate(raw.get("notes") or []):
         where = f"review.notes[{i}]"
         if not isinstance(n, dict):
@@ -310,12 +345,13 @@ def load_review(project_dir: Path, sb: Storyboard | None = None) -> list[Note]:
         scene = _req(n, "scene", where, errors, str)
         text = _req(n, "note", where, errors, str)
         status = n.get("status", "open")
-        if status not in NOTE_STATUSES:
-            errors.append(f"{where}.status: one of {NOTE_STATUSES}")
+        errors += note_field_errors(n, where)
         if sb and scene and scene not in {s.id for s in sb.scenes} and scene != "all":
             errors.append(f"{where}.scene: '{scene}' is not a scene id (or use 'all')")
         if scene and text:
-            notes.append(Note(i, scene, text, str(n.get("at", "") or ""), status, str(n.get("reply", "") or "")))
+            s = {k: str(n.get(k) or "") for k in ("at", "reply", "id", "anim", "type", "priority", "frame")}
+            notes.append(Note(i, scene, text, s["at"], status, s["reply"], s["id"], s["anim"], s["type"],
+                              s["priority"], s["frame"], list(n.get("boxes") or [])))
     if errors:
         raise StoryboardError(errors)
     return notes

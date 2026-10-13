@@ -119,12 +119,27 @@ model exactly what to fix.
 ## 7. Reviewing and changing parts in place
 
 ```bash
-studio review <slug> && xdg-open projects/<slug>/review/index.html
+studio review <slug> --serve        # opens http://127.0.0.1:8765 (local only); Ctrl+C to stop
 ```
-The page shows every scene's video, contact sheet, goal, narration, beats, check problems, existing notes and its
-animation timeline. Type a note under a scene (optionally with `at`: "5-9s", "beat 2" or "anim 7"), click
-**Add note**, then **Copy**, and paste under `notes:` in `projects/<slug>/review.yaml`. Then `/revise <slug>`, or
-`scripts/fanout.sh revise <slug> ...` to revise several projects in parallel in the cloud.
+**Watching and pinning notes**
+- The full video and every scene have their own player, with a timeline strip showing animations, narration cues,
+  notes and the waveform.
+- Mark a range with `I`/`O` (or drag the handles; they snap to animation boundaries, `Alt` disables snapping), then
+  `P` loops it, with optional lead-in padding. A floating preview window loops the range while you adjust it.
+  "Precise clip" cuts a frame-exact version on the server.
+- Notes are written straight into `review.yaml` with a scene-local `at`, the covered animation numbers (`anim`), an
+  optional type and priority, and optionally an attached frame you can draw boxes or arrows on.
+- Notes made on the full video are saved against the scene playing at that moment.
+
+**After a revision**
+- Each note shows the agent's reply with Accept / Won't fix / Reopen.
+- Scenes with a re-rendered note show a before/after view.
+- Tick "looks good" per scene to sign it off; the header counts progress.
+- "Copy /revise" puts the command on your clipboard.
+
+`studio review <slug>` without `--serve` still writes the old static page (copy-paste notes) for when you can't run
+the server. Then `/revise <slug>`, or `scripts/fanout.sh revise <slug> ...` to revise several projects in parallel in
+the cloud.
 
 What makes in-place edits cheap:
 - `studio check --stale` re-checks only scenes whose file, storyboard entry, `scenes/common.py` or `studio/lib`

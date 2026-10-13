@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Review</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/ui/app.css">
+</head>
+<body>
+<header id="hdr">
+  <h1 id="title">Review</h1>
+  <div class="prog" title="Scenes signed off">
+    <div class="bar"><i id="prog-fill"></i></div>
+    <span id="prog-text">0/0 scenes signed off</span>
+  </div>
+  <div class="hdr-tools">
+    <button id="revise-btn" type="button" title="Copy the /revise command and flag a revise request">Copy /revise</button>
+    <label class="inline">Speed
+      <select id="speed">
+        <option value="0.5">0.5×</option>
+        <option value="1" selected>1×</option>
+        <option value="1.5">1.5×</option>
+      </select>
+    </label>
+    <a id="md-link" href="/api/notes.md" target="_blank" rel="noopener">notes.md</a>
+    <button id="help-btn" type="button" title="Keyboard shortcuts">?</button>
+  </div>
+</header>
+
+<div id="help" class="help" hidden>
+  <b>Keys</b> (act on the outlined player):
+  Space play/pause · K stop shuttle · J/L shuttle · ←/→ ±1 frame · Shift+←/→ ±1 s · I/O mark in/out ·
+  P loop · [ / ] prev/next note · &lt; / &gt; speed · N write a note · Esc close / clear marks.
+  Drag the green/orange handles on a timeline to adjust the range (snaps to animation boundaries; hold Alt to disable).
+</div>
+
+<main id="main">
+  <div id="col">
+    <section id="global-note" class="card"><h2>General note <span class="muted">(whole video)</span></h2></section>
+    <section id="full"></section>
+    <section id="scenes"></section>
+  </div>
+  <aside id="notes">
+    <div class="notes-head">
+      <h2>Notes <span id="notes-count" class="muted"></span></h2>
+      <div class="filters">
+        <select id="f-scene" title="Filter by scene"><option value="">all scenes</option></select>
+        <select id="f-status" title="Filter by status">
+          <option value="">any status</option><option>open</option><option>done</option>
+          <option>accepted</option><option>wontfix</option>
+        </select>
+        <select id="f-type" title="Filter by type">
+          <option value="">any type</option><option>timing</option><option>visual</option><option>text</option>
+          <option>narration</option><option>layout</option><option>other</option>
+        </select>
+      </div>
+      <div class="navnotes">
+        <button id="prev-note" type="button" title="Previous note in the active scene ([)">‹ prev</button>
+        <button id="next-note" type="button" title="Next note in the active scene (])">next ›</button>
+      </div>
+    </div>
+    <div id="note-list"></div>
+  </aside>
+</main>
+
+<div id="pip" class="pip" hidden>
+  <div class="pip-bar"><span class="pip-title">Preview</span>
+    <a class="pip-dl" hidden download>download</a>
+    <button class="pip-close" type="button" title="Close (Esc)">×</button></div>
+  <video muted playsinline preload="auto"></video>
+</div>
+
+<div id="draw-modal" class="modal" hidden>
+  <div class="modal-box">
+    <div class="modal-bar">
+      <b>Draw on frame</b>
+      <span class="tools">
+        <label><input type="radio" name="draw-tool" value="rect" checked> rectangle</label>
+        <label><input type="radio" name="draw-tool" value="arrow"> arrow</label>
+      </span>
+      <button class="d-undo" type="button">Undo</button>
+      <button class="d-save primary" type="button">Save</button>
+      <button class="d-close" type="button" title="Close (Esc)">×</button>
+    </div>
+    <div class="canvas-wrap"><canvas></canvas></div>
+  </div>
+</div>
+
+<div id="ba-modal" class="modal" hidden>
+  <div class="modal-box wide">
+    <div class="modal-bar"><b class="ba-title">Before / after</b>
+      <button class="ba-play" type="button">Play / pause</button>
+      <button class="ba-close" type="button" title="Close (Esc)">×</button></div>
+    <div class="ba-grid">
+      <figure><figcaption>Before (previous render)</figcaption><video class="ba-before" muted playsinline preload="auto"></video></figure>
+      <figure><figcaption>After (current render)</figcaption><video class="ba-after" controls playsinline preload="auto"></video></figure>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast" hidden></div>
+
+<script src="/ui/core.js"></script>
+<script src="/ui/app.js"></script>
+</body>
+</html>

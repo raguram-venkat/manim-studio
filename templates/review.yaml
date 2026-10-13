@@ -1,10 +1,16 @@
 # Review notes: what you want changed after watching a render.
-# Easiest: run `studio review <slug>`, open review/index.html, type notes under each
-# scene, click Copy, paste below. Then ask the agent: /revise <slug>
+# Easiest: `studio review <slug> --serve` opens an interactive page that writes this file for you
+# (mark in/out, loop a range, attach a frame, accept or reopen replies). Then ask the agent: /revise <slug>
+# By hand works too:
 #
-#   scene   scene id (or "all")
-#   at      optional: a time range ("5-9s"), a beat ("beat 3"), or an animation
-#           number from `studio timeline` ("anim 7")
-#   note    the change, in plain words
-#   status  open -> done (agent, with a one-line reply) -> accepted (you) or wontfix
+#   scene     scene id (or "all")
+#   at        optional: scene-local seconds ("3.20-5.80s"), a beat ("beat 3"), or "anim 7" from `studio timeline`
+#   anim      optional, filled in by the review page: animation numbers the range covers ("7-9")
+#   type      optional: timing | visual | text | narration | layout | other
+#   priority  optional: must | nice
+#   frame     optional, set by the review page: frames/<id>.png (boxes: marked regions, 0..1 coordinates)
+#   note      the change, in plain words
+#   status    open -> done (agent, with a one-line reply) -> accepted (you) or wontfix
+#   id        set automatically on first save
+# signed_off: [scene ids you've approved] (written by the review page)
 notes:
