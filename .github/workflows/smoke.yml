@@ -37,7 +37,7 @@ jobs:
       - name: Use caption-only timing for the bundled example
         run: >-
           python -c "from pathlib import Path; p = Path('projects/binary-search/storyboard.yaml');
-          p.write_text(p.read_text(encoding='utf-8').replace('engine: kokoro', 'engine: none'), encoding='utf-8')"
+          p.write_text(p.read_text(encoding='utf-8').replace('engine: kokoro', 'engine: none').replace('speed: 1.0', 'speed: 1.35'), encoding='utf-8')"
       - run: studio check binary-search
       - run: studio render binary-search
       - run: studio stitch binary-search --speed safe

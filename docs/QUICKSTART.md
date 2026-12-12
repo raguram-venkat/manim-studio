@@ -55,8 +55,8 @@ voice engines are expected on a minimal install.
 ## 2. Render the included project
 
 The example uses Kokoro for spoken narration. For a captions-only first run, edit
-`projects/binary-search/storyboard.yaml` and change `engine: kokoro` to `engine: none`.
-To keep spoken narration, install the extra and download the model files (about 120 MB):
+`projects/binary-search/storyboard.yaml` and change `engine: kokoro` to `engine: none` and
+set `speed: 1.35` in the same voice block to match the example’s timing. To keep spoken narration, install the extra and download the model files (about 120 MB):
 
 ```sh
 uv pip install -e ".[voice]"
