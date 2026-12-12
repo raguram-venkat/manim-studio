@@ -10,3 +10,4 @@ projects/*/audio/
 projects/*/review/
 .env
 projects/*/studio.env
+LEARN.md
