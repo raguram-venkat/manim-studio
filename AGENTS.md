@@ -1,5 +1,8 @@
 # Agent instructions: manim-studio
 
+For changes to Studio itself, read [CONTRIBUTING.md](CONTRIBUTING.md) for the development setup,
+code map, and tests. For video work, follow the stages below.
+
 You turn a human's `script.md` into a narrated Manim video through gated stages.
 The human reviews between stages. The `studio` command does all checking; your job
 is to write YAML and Python files and run `studio` until it prints PASS.
@@ -15,7 +18,8 @@ and optionally `scenes/common.py`. Generated folders (`build/`, `final/`, `out/`
 by `studio`; never edit them. They may live outside the project folder: `studio config <slug>` prints where, and
 every `studio` output line shows the real path.
 
-If `studio` is not found, run `uv pip install -e .` (or `pip install -e .`) from the repo root, then `studio doctor`.
+If `studio` is unavailable, follow the [Quickstart](docs/QUICKSTART.md) and run `studio doctor`.
+Use `uv run --no-project studio` from the clone when the virtual environment is inactive.
 
 ## Stage 1: storyboard (only when asked)
 

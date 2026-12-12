@@ -8,6 +8,7 @@
 | Check that everything works, end to end, with the edge cases | [CHECKLIST.md](CHECKLIST.md) | you, before merging a change to `studio/` |
 | Look up details: cloud setup, OpenRouter/DeepSeek, continuity, narration engines, troubleshooting | [SETUP.md](SETUP.md) | you and agents |
 | Change where files go (projects, heavy work folders, videos, caches) | [`../.env.example`](../.env.example), `studio config <slug>` | you |
+| Contribute a fix or documentation change | [CONTRIBUTING.md](../CONTRIBUTING.md) | developers and coding agents |
 | Run the pipeline stages as an agent | [`../AGENTS.md`](../AGENTS.md) (any harness), [`../CLAUDE.md`](../CLAUDE.md) + `.claude/skills/` (Claude Code) | agents |
 | Change the review page or its server | [design/REVIEW_API.md](design/REVIEW_API.md) (HTTP contract), [design/REVIEW_FRONTEND.md](design/REVIEW_FRONTEND.md) (UI architecture), [design/REVIEW_UI.md](design/REVIEW_UI.md) (original feature spec) | developers, agents editing `studio/` |
 

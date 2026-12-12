@@ -1,4 +1,6 @@
-# manim-studio
+# Manim Studio
+
+[![Clone and render](https://github.com/raguram-venkat/manim-studio/actions/workflows/smoke.yml/badge.svg)](https://github.com/raguram-venkat/manim-studio/actions/workflows/smoke.yml)
 
 Turn a Markdown script into a Manim explainer with narration, subtitles, and a local review page.
 You approve the storyboard, then an agent or a human writes the scenes. Studio checks each scene,
@@ -20,6 +22,14 @@ Rendering and local narration run on your machine.
 The quickstart covers Ubuntu/Debian, macOS, and Windows via WSL2. It also includes a native Windows
 setup for the core CLI. See [the setup reference](docs/SETUP.md) for optional voice and LaTeX,
 and [the docs index](docs/README.md) for the rest of the workflow.
+
+## Review and revise
+
+Mark a range in the video, loop it, and leave a note on the exact scene and animation range.
+Studio saves feedback in `review.yaml` so you can give the same notes to your agent or work through
+them yourself. After a revision, Studio rerenders the changed scenes.
+
+[![Manim Studio review page showing the video, timeline, and scene notes](docs/img/review-overview.png)](docs/REVIEW_TOUR.md)
 
 ## Commands
 
@@ -77,3 +87,7 @@ Not judged automatically: pacing, aesthetics, whether it teaches well. That's th
 
 Pinned to Manim Community 0.22.0. To upgrade, bump it in `pyproject.toml`, then run `pytest` and
 `studio check <slug>` on the example projects.
+
+## Contributing
+
+See [Contributing](CONTRIBUTING.md) to set up a development clone, find the relevant code, and open a pull request.
