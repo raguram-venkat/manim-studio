@@ -2,7 +2,7 @@
 name = "manim-studio"
 version = "0.1.0"
 description = "Script -> storyboard -> Manim scenes -> video, with deterministic checks any agent harness can run"
-requires-python = ">=3.10,<3.13.99"
+requires-python = ">=3.11,<3.14"
 dependencies = [
     "manim==0.22.0",
     "pyyaml>=6.0",

@@ -1,27 +1,25 @@
 # manim-studio
 
-Script in, narrated explainer video out. You write `script.md`; an agent drafts a storyboard; you approve it;
-the agent writes one Manim scene per storyboard entry and loops on `studio check` until every scene passes;
-`studio` renders, narrates and stitches the final mp4 with captions. You review in a generated web page,
-leave notes, and the agent revises only what you flagged.
+Turn a Markdown script into a Manim explainer with narration, subtitles, and a local review page.
+You approve the storyboard, then an agent or a human writes the scenes. Studio checks each scene,
+renders the video, and lets you attach feedback to specific moments for the next revision.
 
-```
-script.md
-  -> storyboard.yaml            agent drafts, YOU review + set status: approved
-  -> scenes/<id>.py             agent writes with studio/lib primitives + self.narrate()
-  -> studio check               lint, render, layout + element + narration + continuity checks
-  -> studio render + stitch     transitions + narration audio -> out/<slug>.mp4 + .srt
-  -> studio review --serve      interactive page: pin notes to exact moments -> review.yaml -> /revise
+**[Install and render your first video](docs/QUICKSTART.md)** ·
+**[Watch the 30-second binary search demo](projects/binary-search/out/binary-search.mp4)** ·
+**[Explore the review page](docs/REVIEW_TOUR.md)**
+
+```text
+script.md → storyboard.yaml → Manim scenes → checked MP4 + SRT → browser review
 ```
 
-Works with any agent harness: Claude Code (cloud or local), Claude Code pointed at OpenRouter or DeepSeek,
-or anything that reads `AGENTS.md`. All checks are plain Python, so a weaker model only has to write a file
-and fix what `studio` reports.
+Start with the included [binary search project](projects/binary-search/) to try the workflow without
+an AI account or API key. For your own project, run `studio new <slug>`, write the script, and give
+[AGENTS.md](AGENTS.md) to your coding agent. Claude Code also has commands for each stage.
+Rendering and local narration run on your machine.
 
-Start here: [`docs/README.md`](docs/README.md) says which doc to read for what. In short:
-[QUICKSTART](docs/QUICKSTART.md) (one video, step by step) → [REVIEW_TOUR](docs/REVIEW_TOUR.md) (the review page) →
-[PARALLEL](docs/PARALLEL.md) (several videos in cloud sessions). Folder locations (heavy files out of OneDrive, all
-videos in one folder): `.env.example`.
+The quickstart covers Ubuntu/Debian, macOS, and Windows via WSL2. It also includes a native Windows
+setup for the core CLI. See [the setup reference](docs/SETUP.md) for optional voice and LaTeX,
+and [the docs index](docs/README.md) for the rest of the workflow.
 
 ## Commands
 

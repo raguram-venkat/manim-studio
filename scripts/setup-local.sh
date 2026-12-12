@@ -7,7 +7,7 @@ set -euo pipefail
 WITH_LATEX="${WITH_LATEX:-1}"
 WITH_TTS="${WITH_TTS:-1}"
 
-PKGS="ffmpeg libcairo2-dev libpango1.0-dev pkg-config fonts-dejavu"
+PKGS="ffmpeg libcairo2-dev libpango1.0-dev pkg-config build-essential fonts-dejavu"
 if [ "$WITH_LATEX" = "1" ]; then
   PKGS="$PKGS texlive-latex-base texlive-latex-extra texlive-fonts-recommended texlive-science dvisvgm"
 fi

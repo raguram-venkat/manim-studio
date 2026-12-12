@@ -1,0 +1,44 @@
+name: Clone and render
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Linux dependencies
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg libcairo2-dev libpango1.0-dev pkg-config fonts-dejavu
+      - name: Install macOS dependencies
+        if: runner.os == 'macOS'
+        run: |
+          brew install ffmpeg cairo pango pkgconf
+          brew install --cask font-dejavu
+      - name: Install Windows dependencies
+        if: runner.os == 'Windows'
+        run: choco install ffmpeg dejavufonts -y
+      - run: python -m pip install -e ".[dev]"
+      - run: studio doctor
+      - run: studio new smoke-video
+      - run: python -m pytest -q
+      - name: Use caption-only timing for the bundled example
+        run: >-
+          python -c "from pathlib import Path; p = Path('projects/binary-search/storyboard.yaml');
+          p.write_text(p.read_text(encoding='utf-8').replace('engine: kokoro', 'engine: none'), encoding='utf-8')"
+      - run: studio check binary-search
+      - run: studio render binary-search
+      - run: studio stitch binary-search --speed safe
+      - run: studio review binary-search

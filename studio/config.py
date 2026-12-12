@@ -58,7 +58,7 @@ def parse_env_file(path: Path) -> tuple[dict[str, str], list[str]]:
     """Read KEY=VALUE lines (optional `export `, quotes, # comments). Returns (STUDIO_* values, warnings)."""
     values, warnings = {}, []
     known = {env_name(k) for k in KEYS}
-    for n, raw in enumerate(path.read_text().splitlines(), 1):
+    for n, raw in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
         line = raw.strip()
         if not line or line.startswith("#"):
             continue

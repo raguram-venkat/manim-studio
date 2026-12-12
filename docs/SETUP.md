@@ -7,8 +7,7 @@ seamless joins work, narration engines, and troubleshooting. For doing things st
 
 ## 1. Local setup
 
-The steps are in [QUICKSTART.md](QUICKSTART.md) section 0 (Ubuntu, Debian or WSL2). What `scripts/setup-local.sh`
-does: apt installs ffmpeg, cairo/pango, LaTeX and espeak-ng; it creates a Python 3.12 uv venv in `.venv`, installs
+The steps are in [QUICKSTART.md](QUICKSTART.md) (Ubuntu, Debian, macOS and Windows). On Ubuntu, Debian and WSL2, `bash scripts/setup-local.sh` installs ffmpeg, cairo/pango, LaTeX and espeak-ng; it creates a Python 3.12 uv venv in `.venv`, installs
 `studio` with kokoro-onnx, and downloads the Kokoro voice (~120 MB). `WITH_LATEX=0` skips LaTeX (no equations or
 numbered axes); `WITH_TTS=0` skips narration. Where files go (projects, heavy work folders, videos, caches) is set
 in `.env` (see `.env.example`); `studio config <slug>` shows the result.

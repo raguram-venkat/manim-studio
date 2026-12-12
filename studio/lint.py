@@ -46,7 +46,7 @@ def lint_scene(path: str | Path, class_name: str, latex_allowed: bool) -> list[s
     path = Path(path)
     if not path.exists():
         return [f"{path} does not exist; write the scene file first"]
-    src = path.read_text()
+    src = path.read_text(encoding="utf-8")
     try:
         tree = ast.parse(src)
     except SyntaxError as e:

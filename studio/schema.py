@@ -140,7 +140,7 @@ def load_storyboard(path: str | Path) -> Storyboard:
     if not path.exists():
         raise StoryboardError([f"{path} does not exist"])
     try:
-        raw = yaml.safe_load(path.read_text())
+        raw = yaml.safe_load(path.read_text(encoding="utf-8"))
     except yaml.YAMLError as e:
         raise StoryboardError([f"{path}: YAML syntax error: {e}"])
     if not isinstance(raw, dict):
@@ -330,7 +330,7 @@ def load_review(project_dir: Path, sb: Storyboard | None = None) -> list[Note]:
     if not path.exists():
         return []
     try:
-        raw = yaml.safe_load(path.read_text()) or {}
+        raw = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
     except yaml.YAMLError as e:
         raise StoryboardError([f"{path}: YAML syntax error: {e}"])
     errors, notes = [], []

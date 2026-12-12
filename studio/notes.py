@@ -22,7 +22,7 @@ ANIM_RE = re.compile(r"^anims?\s*(\d+)(?:\s*[-–—]\s*(\d+))?$", re.I)
 
 def load(path: Path) -> tuple[str, dict]:
     """(header, data): header = leading comment/blank lines, kept verbatim; data['notes'] is always a list."""
-    text = Path(path).read_text() if Path(path).exists() else ""
+    text = Path(path).read_text(encoding="utf-8") if Path(path).exists() else ""
     header = []
     for line in text.splitlines(keepends=True):
         if line.strip() and not line.lstrip().startswith("#"):

@@ -269,8 +269,8 @@ def stitch(pl: Plan, target: Path, cache: Path, speed: Speed, log=print) -> tupl
         return False, "\n".join(errors)
 
     lst = cache / "concat.txt"
-    lst.write_text("".join(f"file '{str(p.file.resolve()).replace(chr(39), chr(39) + chr(92) + chr(39) + chr(39))}'\n"
-                           for p in pl.pieces))
+    # Pieces live beside the list and have generated ASCII names.
+    lst.write_text("".join(f"file '{p.file.name}'\n" for p in pl.pieces), encoding="utf-8")
     tmp = target.with_name(target.stem + ".part" + target.suffix)
     r = _run([*pre, "ffmpeg", "-y", "-nostdin", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(lst),
               "-map", "0:v", "-map", "0:a", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k",
