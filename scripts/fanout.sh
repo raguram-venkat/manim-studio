@@ -50,7 +50,7 @@ for slug in "$@"; do
     storyboard) prompt="Use the storyboard skill on project $slug (AGENTS.md Stage 1). Leave status: draft. Commit projects/$slug/storyboard.yaml and push your branch." ;;
     build)      prompt="Use the build-scenes skill on project $slug (AGENTS.md Stage 2) until every scene passes studio check. Commit projects/$slug/scenes/ and push your branch. End with the output of: studio status $slug" ;;
     revise)     prompt="Use the revise skill on project $slug: apply every open note in projects/$slug/review.yaml, re-check, mark notes done with a reply. Commit and push your branch." ;;
-    ship)       prompt="Use the ship skill on project $slug. Commit projects/$slug/out/ and push your branch." ;;
+    ship)       prompt="Use the ship skill on project $slug. Commit the finished MP4 and SRT as described in the ship skill and push your branch." ;;
     *) echo "unknown stage '$stage' (storyboard | build | revise | ship)" >&2; exit 2 ;;
   esac
   echo "==> $stage $slug"
